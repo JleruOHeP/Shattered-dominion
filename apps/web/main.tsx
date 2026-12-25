@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import {
+  warlords,
   start,
   step,
   view,
@@ -64,7 +65,7 @@ function App() {
   const [since, reset] = useState(Date.now);
   const s = view(game),
     phase = s.phase,
-    first = phase === "commander",
+    first = phase === "warlord",
     draft = phase === "draft",
     building = phase === "build",
     done = phase === "result";
@@ -85,11 +86,17 @@ function App() {
     line.splice(i + d, 0, ...line.splice(i, 1));
     edit(line);
   }
-  const issue = error(s.pool, s.line, s.free);
-  const available = building
-    ? s.pool.filter((c) => !s.line.includes(c))
-    : s.pack;
-  const total = cost(s.line);
+  const issue = error(
+    s.warlord ? [s.warlord, ...s.pool] : s.pool,
+    s.line,
+    s.free,
+  );
+  const available = first
+    ? warlords
+    : building
+      ? s.pool.filter((c) => !s.line.includes(c))
+      : s.pack;
+  const total = cost(s.line) + (draft ? s.warlord!.points : 0);
   return (
     <>
       <header>
@@ -99,13 +106,13 @@ function App() {
         <details>
           <summary>Field guide</summary>
           <p>
-            Pick one commander and take a unit from each passing pack. Your
-            rival drafts from the other pack, then you swap. Watch which units
+            Pick one warlord and take a unit from each passing pack. Your rival
+            drafts from the other pack, then you swap. Watch which units
             disappear.
           </p>
           <p>
             Mark picks for your squad now or build later. Deploy 3–8 units,
-            commander in the first three. Both sides attack together. Choose A
+            warlord in the first three. Both sides attack together. Choose A
             (Assault), F (Firepower) or T (Tactics) for all three lanes. ♥ is
             HP.
           </p>
@@ -119,7 +126,7 @@ function App() {
       </header>
       <main>
         <nav>
-          {["Commander", "Draft", "Build", "Battle", "Result"].map((p, i) => (
+          {["Warlord", "Draft", "Build", "Battle", "Result"].map((p, i) => (
             <span key={p} className={phase === p.toLowerCase() ? "active" : ""}>
               0{i + 1} {p}
             </span>
@@ -127,12 +134,12 @@ function App() {
         </nav>
         <small>
           {first
-            ? "COMMAND SELECTION"
+            ? "WARLORD SELECTION"
             : draft
               ? "WAVE " +
-                (s.pool.length < 8 ? 1 : 2) +
+                (s.pool.length < 7 ? 1 : 2) +
                 " / 2   ·   PACK PICK " +
-                (((s.pool.length - 1) % 7) + 1) +
+                ((s.pool.length % 7) + 1) +
                 " / 7"
               : building
                 ? "DEPLOYMENT"
@@ -143,7 +150,7 @@ function App() {
         </small>
         <h1>
           {first
-            ? "Choose your commander"
+            ? "Choose your warlord"
             : draft
               ? "Draft a unit"
               : building
@@ -157,11 +164,11 @@ function App() {
         </h1>
         <p>
           {first
-            ? "Lead your squad through the draft. Your commander takes one active lane and costs 20 points."
+            ? "Choose before drafting 14 regular units. Your warlord takes one active lane and costs 20 points."
             : draft
               ? "Pick " +
                 (s.pool.length + 1) +
-                " of 15 · Pass the remaining units to your rival."
+                " of 14 · Pass the remaining units to your rival."
               : building
                 ? "First three units deploy left to right. Remaining units reinforce in order."
                 : done
@@ -197,7 +204,11 @@ function App() {
           <>
             {!first && (
               <div className="budget">
-                <b>{s.line.length} / 8 selected</b>
+                <b>
+                  {draft
+                    ? s.line.length + " / 7 units"
+                    : s.line.length + " / 8 selected"}
+                </b>
                 <b>
                   {total} {s.free ? "" : "/ 100"} pts
                 </b>
@@ -251,7 +262,11 @@ function App() {
                   className={"unit " + c.faction}
                   disabled={building && s.line.length === 8}
                   onClick={() =>
-                    building ? edit([...s.line, c]) : send({ pick: c.id })
+                    first
+                      ? send({ warlord: c.id })
+                      : building
+                        ? edit([...s.line, c])
+                        : send({ pick: c.id })
                   }
                 >
                   <div className="meta">
@@ -261,7 +276,7 @@ function App() {
                   {first && <Portrait card={c} />}
                   <strong>{c.name}</strong>
                   {stats(c)}
-                  {first && <div className="select">Select commander ↗</div>}
+                  {first && <div className="select">Select warlord ↗</div>}
                 </button>
               ))}
             </div>
@@ -274,18 +289,15 @@ function App() {
               <section>
                 <h3>Your pool · {s.pool.length}</h3>
                 <p>
-                  Mark units for deployment. You can revise your squad after
-                  drafting.
+                  20 points reserved. Mark units for deployment. You can revise
+                  your squad after drafting.
                 </p>
                 {s.pool.map((c) => (
                   <button
                     className="row mark"
                     key={c.id}
                     aria-pressed={s.line.includes(c)}
-                    disabled={
-                      c.commander ||
-                      (!s.line.includes(c) && s.line.length === 8)
-                    }
+                    disabled={!s.line.includes(c) && s.line.length === 7}
                     onClick={() =>
                       edit(
                         s.line.includes(c)

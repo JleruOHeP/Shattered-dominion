@@ -1,8 +1,8 @@
 import { catalog, type Card } from "../game-content/index.ts";
 export const modes = ["Assault", "Firepower", "Tactics"];
-export const commanders = catalog.filter((c) => c.commander);
+export const warlords = catalog.filter((c) => c.commander);
 export const cost = (cards: Card[]) => cards.reduce((n, c) => n + c.points, 0);
-export const version = "rules1/cards1/lcg1";
+export const version = "rules2/cards1/lcg1";
 export const next = (seed: number) =>
   (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 export function shuffle(seed: number, rng = next) {
@@ -21,10 +21,9 @@ export function error(pool: Card[], line: Card[], free = false) {
   if (new Set(line.map((c) => c.id)).size !== line.length)
     return "Duplicate unit";
   if (line.some((c) => !pool.includes(c))) return "Unit outside pool";
-  if (line.filter((c) => c.commander).length !== 1)
-    return "Choose one commander";
+  if (line.filter((c) => c.commander).length !== 1) return "Choose one warlord";
   if (!line.slice(0, 3).some((c) => c.commander))
-    return "Deploy commander in first three";
+    return "Deploy warlord in first three";
   if (!free && cost(line) > 100) return "Over 100 points";
   return "";
 }
@@ -131,17 +130,23 @@ export function round(a: Board, b: Board, m: number, n: number, count: number) {
   return { a, b, player, enemy, you, bot, outcome };
 }
 export type Action =
-  { pick: string } | { line: string[] } | { confirm: true } | { mode: number };
+  | { warlord: string }
+  | { pick: string }
+  | { line: string[] }
+  | { confirm: true }
+  | { mode: number };
 export function start(seed: number, free = false, rng = next) {
   const deck = shuffle(seed, rng);
   return {
     seed,
     free,
     version,
-    phase: "commander" as "commander" | "draft" | "build" | "battle" | "result",
+    phase: "warlord" as "warlord" | "draft" | "build" | "battle" | "result",
     deck,
-    pack: commanders,
-    other: commanders,
+    warlord: null as Card | null,
+    botWarlord: null as Card | null,
+    pack: [] as Card[],
+    other: [] as Card[],
     pool: [] as Card[],
     rival: [] as Card[],
     line: [] as Card[],
@@ -155,20 +160,32 @@ export function start(seed: number, free = false, rng = next) {
 export type State = ReturnType<typeof start>;
 export function step(s: State, action: Action): State {
   const base = { ...s, commands: [...s.commands, action] };
-  if ("pick" in action && ["commander", "draft"].includes(s.phase)) {
+  if ("warlord" in action && s.phase === "warlord") {
+    const warlord = warlords.find((c) => c.id === action.warlord);
+    if (!warlord) throw Error("Unknown warlord");
+    return {
+      ...base,
+      phase: "draft",
+      warlord,
+      botWarlord: pick(warlords),
+      pack: s.deck.slice(0, 7),
+      other: s.deck.slice(7, 14),
+    };
+  }
+  if ("pick" in action && s.phase === "draft") {
     const card = s.pack.find((c) => c.id === action.pick);
     if (!card) throw Error("Unavailable pick");
-    const opponent = pick(s.other, s.rival[0]);
+    const opponent = pick(s.other, s.botWarlord!);
     const pool = [...s.pool, card],
       rival = [...s.rival, opponent];
-    const begin = pool.length === 1 || pool.length === 8;
-    const offset = pool.length === 1 ? 0 : 14;
+    const begin = pool.length === 7;
+    const offset = 14;
     return {
       ...base,
       pool,
       rival,
-      line: card.commander ? [card] : s.line,
-      phase: pool.length === 15 ? "build" : "draft",
+      line: pool.length === 14 ? [s.warlord!, ...s.line] : s.line,
+      phase: pool.length === 14 ? "build" : "draft",
       pack: begin
         ? s.deck.slice(offset, offset + 7)
         : s.other.filter((c) => c !== opponent),
@@ -178,19 +195,21 @@ export function step(s: State, action: Action): State {
     };
   }
   if ("line" in action && ["draft", "build"].includes(s.phase)) {
-    const line = action.line.map((id) => s.pool.find((c) => c.id === id)!);
+    const owned = s.phase === "draft" ? s.pool : [s.warlord!, ...s.pool];
+    const line = action.line.map((id) => owned.find((c) => c.id === id)!);
     if (
       line.some((c) => !c) ||
       new Set(line).size !== line.length ||
-      line.length > 8
+      line.length > (s.phase === "draft" ? 7 : 8) ||
+      (s.phase === "build" && !line.includes(s.warlord!))
     )
       throw Error("Invalid selection");
     return { ...base, line };
   }
   if ("confirm" in action && s.phase === "build") {
-    const problem = error(s.pool, s.line, s.free);
+    const problem = error([s.warlord!, ...s.pool], s.line, s.free);
     if (problem) throw Error(problem);
-    const bot = build(s.rival);
+    const bot = build([s.botWarlord!, ...s.rival]);
     return {
       ...base,
       phase: "battle",
@@ -221,6 +240,7 @@ export function view({
   deck,
   other,
   rival,
+  botWarlord,
   pending,
   commands,
   ...publicState
@@ -235,13 +255,31 @@ export function record(s: State) {
     version,
     commands,
     instances: [
-      s.pool.map((c) => "human-" + c.id),
-      s.rival.map((c) => "bot-" + c.id),
+      [...(s.warlord ? [s.warlord] : []), ...s.pool].map(
+        (c) => "human-" + c.id,
+      ),
+      [...(s.botWarlord ? [s.botWarlord] : []), ...s.rival].map(
+        (c) => "bot-" + c.id,
+      ),
     ],
     history: s.history,
   };
 }
 export function replay(log: ReturnType<typeof record>) {
+  if (log.version === "rules1/cards1/lcg1") {
+    return log.commands.reduce(
+      (state, cmd) => {
+        if (state.phase === "warlord" && "pick" in cmd)
+          return step(state, { warlord: cmd.pick });
+        if (state.phase === "draft" && "line" in cmd)
+          return step(state, {
+            line: cmd.line.filter((id) => id !== state.warlord!.id),
+          });
+        return step(state, cmd);
+      },
+      start(log.seed, log.free),
+    );
+  }
   if (log.version !== version) throw Error("Version mismatch");
   return log.commands.reduce(step, start(log.seed, log.free));
 }

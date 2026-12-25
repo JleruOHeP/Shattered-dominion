@@ -16,10 +16,12 @@ for (const width of [360, 1280])
       }
       const unit = page.locator(".unit").first();
       await check();
+      await expect(page.locator(".unit")).toHaveCount(3);
       await unit.focus();
       await page.keyboard.press("Enter");
       await check();
-      await page.locator(".mark").last().waitFor();
+      await expect(page.locator(".mark")).toHaveCount(0);
+      await expect(page.getByText(/Pick 1 of 14/)).toBeVisible();
       for (let i = 0; i < 14; i++) await unit.tap();
       await expect(page.locator(".primary")).toBeDisabled();
       await check();

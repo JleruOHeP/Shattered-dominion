@@ -12,18 +12,18 @@ import {
 import { catalog } from "../packages/game-content";
 import assert from "node:assert/strict";
 function run(seed: number) {
-  let s = start(seed);
+  let s = step(start(seed), { warlord: catalog[seed % 3].id });
   while (s.pack.length)
     s = step(s, {
-      pick: s.pool.length ? pick(s.pack, s.pool[0]).id : catalog[seed % 3].id,
+      pick: pick(s.pack, s.warlord!).id,
     });
   assert.equal(
     new Set([...s.pool, ...s.rival].filter((c) => !c.commander)).size,
     28,
   );
-  const line = build(s.pool);
+  const line = build([s.warlord!, ...s.pool]);
   s = step(step(s, { line: line.map((c) => c.id) }), { confirm: true });
-  assert.equal(error(s.rival, s.bot as typeof line), "");
+  assert.equal(error([s.botWarlord!, ...s.rival], s.bot as typeof line), "");
   while (s.phase === "battle") {
     assert(s.history.length < 20);
     s = step(s, { mode: choose(s.you, s.bot) });

@@ -13,7 +13,7 @@ Prototype 0.1 is ready for local playtesting. No license has been selected.
 
 ## Local play
 
-Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Pick a commander, draft 14 units, build a squad and battle. Refresh discards the match. Export a replay from the results screen before restarting.
+Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Select one of three predefined warlords before drafting. Your warlord reserves 20 points and one active lane. Draft 14 regular units, build a squad and battle. Refresh discards the match. Export a replay from the results screen before restarting.
 
 The [approved change](openspec/changes/validate-draft-squad-loop/proposal.md) defines this prototype where older design notes differ. See [test evidence and pilot instructions](openspec/changes/validate-draft-squad-loop/evidence.md).
 

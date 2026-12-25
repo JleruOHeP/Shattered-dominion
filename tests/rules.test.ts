@@ -34,13 +34,13 @@ test("golden shuffle, returning pack and finite supply", () => {
       .slice(0, 7)
       .map((c) => c.id),
   ).toEqual(["U03", "U09", "U07", "U26", "U05", "U23", "U27"]);
-  let s = step(start(42), { pick: a.id });
+  let s = step(start(42), { warlord: a.id });
   const pack = s.pack;
   expect(step(s, { pick: pack[0].id }).rival).toEqual(
     step(s, { pick: pack[1].id }).rival,
   );
   for (let i = 0; i < 2; i++) s = step(s, { pick: s.pack[0].id });
-  expect(s.pack).toEqual(pack.filter((c) => c !== pack[0] && c !== s.rival[2]));
+  expect(s.pack).toEqual(pack.filter((c) => c !== pack[0] && c !== s.rival[1]));
   while (s.pack.length) s = step(s, { pick: s.pack[0].id });
   expect(
     new Set([...s.pool, ...s.rival].filter((c) => !c.commander)).size,
@@ -107,17 +107,55 @@ test("invalid command leaves state intact and opponent hidden", () => {
     expect(view(s)).not.toHaveProperty(key);
 });
 test("builder rejects invalid confirmation and attacks without mutating commands", () => {
-  let s = start(42);
+  let s = step(start(42), { warlord: a.id });
   while (s.pack.length) s = step(s, { pick: s.pack[0].id });
   const before = structuredClone(s);
   expect(() => step(s, { confirm: true })).toThrow("Select");
   expect(() => step(s, { mode: 1 })).toThrow();
   expect(s).toEqual(before);
-  const ids = s.pool.slice(0, 8).map((c) => c.id);
+  const ids = [a, ...s.pool.slice(0, 7)].map((c) => c.id);
   const full = step(s, { line: ids });
   expect(() => step(full, { confirm: true })).toThrow("Over");
   const battle = step({ ...full, free: true }, { confirm: true });
   expect(battle.phase).toBe("battle");
-  expect(error(s.rival, battle.bot as typeof catalog)).toBe("");
+  expect(error([s.botWarlord!, ...s.rival], battle.bot as typeof catalog)).toBe(
+    "",
+  );
   expect(step(battle, { mode: 2 }).history[0].enemy.m).toBe(battle.pending);
+});
+test("lock a predefined warlord outside every draft pack and pool", () => {
+  const initial = start(42);
+  expect(initial.pack).toEqual([]);
+  expect(() => step(initial, { warlord: d.id })).toThrow();
+  for (const leader of [a, b, c]) {
+    let s = step(initial, { warlord: leader.id });
+    expect(() => step(s, { warlord: b.id })).toThrow();
+    expect(() => step(s, { pick: leader.id })).toThrow();
+    expect(() => step(s, { line: [leader.id] })).toThrow();
+    expect(view(s)).not.toHaveProperty("botWarlord");
+    for (let i = 0; i < 14; i++) {
+      expect(s.pool).toHaveLength(i);
+      expect(
+        [...s.pack, ...s.other, ...s.pool, ...s.rival].some((u) => u.commander),
+      ).toBe(false);
+      s = step(s, { pick: s.pack[0].id });
+      if (i === 0) s = step(s, { line: [s.pool[0].id] });
+    }
+    expect(s.pool).toHaveLength(14);
+    expect(s.rival).toHaveLength(14);
+    expect(s.line).toEqual([leader, s.pool[0]]);
+    const log = record(s);
+    const old = {
+      ...log,
+      version: "rules1/cards1/lcg1",
+      commands: log.commands.map((cmd) =>
+        "warlord" in cmd
+          ? { pick: cmd.warlord }
+          : "line" in cmd
+            ? { line: [leader.id, ...cmd.line] }
+            : cmd,
+      ),
+    };
+    expect(replay(old)).toEqual(s);
+  }
 });
