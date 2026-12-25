@@ -1,0 +1,247 @@
+import { catalog, type Card } from "../game-content/index.ts";
+export const modes = ["Assault", "Firepower", "Tactics"];
+export const commanders = catalog.filter((c) => c.commander);
+export const cost = (cards: Card[]) => cards.reduce((n, c) => n + c.points, 0);
+export const version = "rules1/cards1/lcg1";
+export const next = (seed: number) =>
+  (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+export function shuffle(seed: number, rng = next) {
+  const deck = catalog.filter((c) => !c.commander);
+  for (let n = deck.length; n > 1; n--) {
+    do {
+      seed = rng(seed);
+    } while (seed >= Math.floor(2 ** 32 / n) * n);
+    const j = seed % n;
+    [deck[j], deck[n - 1]] = [deck[n - 1], deck[j]];
+  }
+  return deck;
+}
+export function error(pool: Card[], line: Card[], free = false) {
+  if (line.length < 3 || line.length > 8) return "Select 3–8 units";
+  if (new Set(line.map((c) => c.id)).size !== line.length)
+    return "Duplicate unit";
+  if (line.some((c) => !pool.includes(c))) return "Unit outside pool";
+  if (line.filter((c) => c.commander).length !== 1)
+    return "Choose one commander";
+  if (!line.slice(0, 3).some((c) => c.commander))
+    return "Deploy commander in first three";
+  if (!free && cost(line) > 100) return "Over 100 points";
+  return "";
+}
+const byId = (a: Card, b: Card) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+export function pick(pack: Card[], commander?: Card) {
+  const m = commander
+    ? commander.attack.indexOf(Math.max(...commander.attack))
+    : 0;
+  const value = (c: Card) =>
+    commander ? c.hp + 2 * c.attack[m] : Math.max(...c.attack);
+  return pack
+    .slice()
+    .sort((a, b) => value(b) * a.points - value(a) * b.points || byId(a, b))[0];
+}
+export function build(pool: Card[]) {
+  const sorted = pool.slice(1).sort(byId);
+  let best: Card[] = [],
+    score = -1;
+  const line = [pool[0]];
+  function visit(
+    i: number,
+    left: number,
+    hp: number,
+    a: number,
+    b: number,
+    c: number,
+  ) {
+    const s = hp + 2 * Math.max(a, b, c);
+    if (line.length >= 3 && s > score) {
+      best = line.slice();
+      score = s;
+    }
+    if (line.length === 8) return;
+    for (let j = i; j < sorted.length; j++) {
+      const u = sorted[j];
+      if (u.points > left) continue;
+      line.push(u);
+      visit(
+        j + 1,
+        left - u.points,
+        hp + u.hp,
+        a + u.attack[0],
+        b + u.attack[1],
+        c + u.attack[2],
+      );
+      line.pop();
+    }
+  }
+  const u = pool[0];
+  visit(0, 80, u.hp, u.attack[0], u.attack[1], u.attack[2]);
+  return [best[0], ...best.slice(1).sort((a, b) => b.hp - a.hp || byId(a, b))];
+}
+export type Board = (Card | null)[];
+export function preview(from: Board, to: Board, m: number) {
+  const hits = [0, 0, 0];
+  const targets = from.slice(0, 3).map((u, i) => {
+    let t = -1;
+    for (let j = 0; j < 3; j++)
+      if (to[j] && (t < 0 || Math.abs(i - j) < Math.abs(i - t))) t = j;
+    if (!u || t < 0) return -1;
+    hits[t] += u.attack[m];
+    return t;
+  });
+  let kills = 0,
+    damage = 0;
+  hits.forEach((h, i) => {
+    if (to[i]) {
+      damage += Math.min(h, to[i]!.hp);
+      if (h >= to[i]!.hp) kills++;
+    }
+  });
+  return { m, hits, targets, kills, damage };
+}
+export function choose(from: Board, to: Board) {
+  return modes
+    .map((_, i) => preview(from, to, i))
+    .sort((a, b) => b.kills - a.kills || b.damage - a.damage)[0].m;
+}
+function apply(board: Board, hits: number[]) {
+  const queue = board.slice(3);
+  const active = board
+    .slice(0, 3)
+    .map((u, i) =>
+      u && u.hp > hits[i]
+        ? { ...u, hp: u.hp - hits[i] }
+        : (queue.shift() ?? null),
+    );
+  return [...active, ...queue];
+}
+export function round(a: Board, b: Board, m: number, n: number, count: number) {
+  const player = preview(a, b, m),
+    enemy = preview(b, a, n);
+  const you = apply(a, enemy.hits),
+    bot = apply(b, player.hits);
+  const outcome = !you.some(Boolean)
+    ? bot.some(Boolean)
+      ? "Defeat"
+      : "Mutual elimination"
+    : !bot.some(Boolean)
+      ? "Victory"
+      : count >= 20
+        ? "Round limit"
+        : "";
+  return { a, b, player, enemy, you, bot, outcome };
+}
+export type Action =
+  { pick: string } | { line: string[] } | { confirm: true } | { mode: number };
+export function start(seed: number, free = false, rng = next) {
+  const deck = shuffle(seed, rng);
+  return {
+    seed,
+    free,
+    version,
+    phase: "commander" as "commander" | "draft" | "build" | "battle" | "result",
+    deck,
+    pack: commanders,
+    other: commanders,
+    pool: [] as Card[],
+    rival: [] as Card[],
+    line: [] as Card[],
+    you: [] as Board,
+    bot: [] as Board,
+    history: [] as ReturnType<typeof round>[],
+    commands: [] as Action[],
+    pending: -1,
+  };
+}
+export type State = ReturnType<typeof start>;
+export function step(s: State, action: Action): State {
+  const base = { ...s, commands: [...s.commands, action] };
+  if ("pick" in action && ["commander", "draft"].includes(s.phase)) {
+    const card = s.pack.find((c) => c.id === action.pick);
+    if (!card) throw Error("Unavailable pick");
+    const opponent = pick(s.other, s.rival[0]);
+    const pool = [...s.pool, card],
+      rival = [...s.rival, opponent];
+    const begin = pool.length === 1 || pool.length === 8;
+    const offset = pool.length === 1 ? 0 : 14;
+    return {
+      ...base,
+      pool,
+      rival,
+      line: card.commander ? [card] : s.line,
+      phase: pool.length === 15 ? "build" : "draft",
+      pack: begin
+        ? s.deck.slice(offset, offset + 7)
+        : s.other.filter((c) => c !== opponent),
+      other: begin
+        ? s.deck.slice(offset + 7, offset + 14)
+        : s.pack.filter((c) => c !== card),
+    };
+  }
+  if ("line" in action && ["draft", "build"].includes(s.phase)) {
+    const line = action.line.map((id) => s.pool.find((c) => c.id === id)!);
+    if (
+      line.some((c) => !c) ||
+      new Set(line).size !== line.length ||
+      line.length > 8
+    )
+      throw Error("Invalid selection");
+    return { ...base, line };
+  }
+  if ("confirm" in action && s.phase === "build") {
+    const problem = error(s.pool, s.line, s.free);
+    if (problem) throw Error(problem);
+    const bot = build(s.rival);
+    return {
+      ...base,
+      phase: "battle",
+      you: s.line,
+      bot,
+      pending: choose(bot, s.line),
+    };
+  }
+  if (
+    "mode" in action &&
+    s.phase === "battle" &&
+    Number.isInteger(action.mode) &&
+    modes[action.mode]
+  ) {
+    const r = round(s.you, s.bot, action.mode, s.pending, s.history.length + 1);
+    return {
+      ...base,
+      you: r.you,
+      bot: r.bot,
+      history: [...s.history, r],
+      phase: r.outcome ? "result" : "battle",
+      pending: r.outcome ? -1 : choose(r.bot, r.you),
+    };
+  }
+  throw Error("Invalid command");
+}
+export function view({
+  deck,
+  other,
+  rival,
+  pending,
+  commands,
+  ...publicState
+}: State) {
+  return publicState;
+}
+export function record(s: State) {
+  const { seed, free, version, commands } = s;
+  return {
+    seed,
+    free,
+    version,
+    commands,
+    instances: [
+      s.pool.map((c) => "human-" + c.id),
+      s.rival.map((c) => "bot-" + c.id),
+    ],
+    history: s.history,
+  };
+}
+export function replay(log: ReturnType<typeof record>) {
+  if (log.version !== version) throw Error("Version mismatch");
+  return log.commands.reduce(step, start(log.seed, log.free));
+}

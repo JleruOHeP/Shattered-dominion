@@ -1,0 +1,5 @@
+{
+  "name": "@sd/game-engine",
+  "private": true,
+  "type": "module"
+}

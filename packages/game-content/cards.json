@@ -1,0 +1,281 @@
+[
+  {
+    "id": "U00",
+    "name": "Orra Venn",
+    "faction": "Kiln",
+    "commander": true,
+    "points": 20,
+    "hp": 9,
+    "attack": [4, 3, 2]
+  },
+  {
+    "id": "U01",
+    "name": "Calder Rhys",
+    "faction": "Zenith",
+    "commander": true,
+    "points": 20,
+    "hp": 12,
+    "attack": [2, 4, 3]
+  },
+  {
+    "id": "U02",
+    "name": "Sela Nyx",
+    "faction": "Hush",
+    "commander": true,
+    "points": 20,
+    "hp": 12,
+    "attack": [3, 2, 4]
+  },
+  {
+    "id": "U03",
+    "name": "Ash Runner",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 10,
+    "hp": 4,
+    "attack": [3, 1, 1]
+  },
+  {
+    "id": "U04",
+    "name": "Sun Needle",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 10,
+    "hp": 6,
+    "attack": [1, 2, 1]
+  },
+  {
+    "id": "U05",
+    "name": "Echo Scout",
+    "faction": "Hush",
+    "commander": false,
+    "points": 10,
+    "hp": 6,
+    "attack": [1, 1, 2]
+  },
+  {
+    "id": "U06",
+    "name": "Rift Hound",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 10,
+    "hp": 6,
+    "attack": [3, 1, 1]
+  },
+  {
+    "id": "U07",
+    "name": "Bolt Wing",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 10,
+    "hp": 4,
+    "attack": [1, 2, 1]
+  },
+  {
+    "id": "U08",
+    "name": "Drift Wisp",
+    "faction": "Hush",
+    "commander": false,
+    "points": 10,
+    "hp": 6,
+    "attack": [1, 1, 2]
+  },
+  {
+    "id": "U09",
+    "name": "Dune Jackal",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 10,
+    "hp": 5,
+    "attack": [2, 1, 1]
+  },
+  {
+    "id": "U10",
+    "name": "Glass Kite",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 10,
+    "hp": 6,
+    "attack": [1, 3, 1]
+  },
+  {
+    "id": "U11",
+    "name": "Null Drone",
+    "faction": "Hush",
+    "commander": false,
+    "points": 10,
+    "hp": 6,
+    "attack": [1, 1, 3]
+  },
+  {
+    "id": "U12",
+    "name": "Iron Finch",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 10,
+    "hp": 4,
+    "attack": [2, 1, 1]
+  },
+  {
+    "id": "U13",
+    "name": "Ember Guard",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 20,
+    "hp": 8,
+    "attack": [2, 4, 2]
+  },
+  {
+    "id": "U14",
+    "name": "Halo Lance",
+    "faction": "Hush",
+    "commander": false,
+    "points": 20,
+    "hp": 10,
+    "attack": [2, 2, 4]
+  },
+  {
+    "id": "U15",
+    "name": "Signal Monk",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 20,
+    "hp": 8,
+    "attack": [4, 1, 2]
+  },
+  {
+    "id": "U16",
+    "name": "Forge Rider",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 20,
+    "hp": 8,
+    "attack": [1, 4, 1]
+  },
+  {
+    "id": "U17",
+    "name": "Sky Warden",
+    "faction": "Hush",
+    "commander": false,
+    "points": 20,
+    "hp": 9,
+    "attack": [1, 1, 4]
+  },
+  {
+    "id": "U18",
+    "name": "Ghost Array",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 20,
+    "hp": 10,
+    "attack": [4, 1, 2]
+  },
+  {
+    "id": "U19",
+    "name": "Cinder Wolf",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 20,
+    "hp": 7,
+    "attack": [1, 4, 1]
+  },
+  {
+    "id": "U20",
+    "name": "Arc Ranger",
+    "faction": "Hush",
+    "commander": false,
+    "points": 20,
+    "hp": 9,
+    "attack": [2, 1, 4]
+  },
+  {
+    "id": "U21",
+    "name": "Phase Weaver",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 20,
+    "hp": 7,
+    "attack": [3, 2, 2]
+  },
+  {
+    "id": "U22",
+    "name": "Brass Knight",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 20,
+    "hp": 9,
+    "attack": [2, 3, 1]
+  },
+  {
+    "id": "U23",
+    "name": "Solar Titan",
+    "faction": "Hush",
+    "commander": false,
+    "points": 40,
+    "hp": 11,
+    "attack": [1, 3, 5]
+  },
+  {
+    "id": "U24",
+    "name": "Starbreaker",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 40,
+    "hp": 15,
+    "attack": [5, 1, 2]
+  },
+  {
+    "id": "U25",
+    "name": "Mist Engine",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 40,
+    "hp": 13,
+    "attack": [3, 6, 1]
+  },
+  {
+    "id": "U26",
+    "name": "Crater King",
+    "faction": "Hush",
+    "commander": false,
+    "points": 40,
+    "hp": 11,
+    "attack": [2, 2, 6]
+  },
+  {
+    "id": "U27",
+    "name": "Orbital Pike",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 40,
+    "hp": 12,
+    "attack": [6, 2, 2]
+  },
+  {
+    "id": "U28",
+    "name": "Void Oracle",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 40,
+    "hp": 15,
+    "attack": [3, 6, 3]
+  },
+  {
+    "id": "U29",
+    "name": "Magma Core",
+    "faction": "Hush",
+    "commander": false,
+    "points": 40,
+    "hp": 15,
+    "attack": [3, 3, 5]
+  },
+  {
+    "id": "U30",
+    "name": "Storm Choir",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 40,
+    "hp": 13,
+    "attack": [6, 3, 3]
+  }
+]

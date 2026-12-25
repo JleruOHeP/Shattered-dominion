@@ -9,4 +9,28 @@ Original draft-first tactical card game for web and Android. Draft a limited poo
 - [Roadmap](docs/product/roadmap.md)
 - [Agent instructions](AGENTS.md)
 
-Design phase only. Proposed mechanics require approval and playtesting. No application code or license selected yet.
+Prototype 0.1 is ready for local playtesting. No license has been selected.
+
+## Local play
+
+Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Pick a commander, draft 14 units, build a squad and battle. Refresh discards the match. Export a replay from the results screen before restarting.
+
+The [approved change](openspec/changes/validate-draft-squad-loop/proposal.md) defines this prototype where older design notes differ. See [test evidence and pilot instructions](openspec/changes/validate-draft-squad-loop/evidence.md).
+
+## Verification
+
+Run `npm run build`, `npm test`, `npm run simulate`, then `npx playwright install chromium` and `npm run e2e`. To use system Chromium instead, set CHROMIUM_PATH to its executable path.
+
+To check an exported match from the repository root, replace the path in this command.
+
+```sh
+node --import tsx --input-type=module -e '
+import {readFileSync} from "node:fs"
+import assert from "node:assert/strict"
+import {replay} from "./packages/game-engine/index.ts"
+const log = JSON.parse(readFileSync(process.argv[1],"utf8"))
+const match = replay(log)
+assert.deepEqual(match.history,log.history)
+console.log(match.history.at(-1).outcome)
+' /path/to/dominion.json
+```
