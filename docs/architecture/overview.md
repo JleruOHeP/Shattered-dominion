@@ -1,0 +1,2 @@
+# Architecture
+Proposed TypeScript monorepo: apps/web (React, Vite, mobile-first UI), packages/game-engine (pure deterministic rules, seeded RNG, draft, deck validation, combat, AI and simulation), packages/game-content (validated JSON cards and factions). Local persistence initially; Capacitor for Android. Phaser optional only if needed. Vitest for rules, Playwright for flows, GitHub Actions for CI. No backend until justified. Separate game state from rendering and keep platform APIs behind adapters.
