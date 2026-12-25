@@ -306,3 +306,72 @@ header details[open] {
     margin: 8px;
   }
 }
+.leaderHint {
+  max-width: 330px;
+  text-align: center;
+  padding: 10px;
+  color: #84f4db;
+}
+.leaderHint div {
+  padding-top: 10px;
+  color: #eef;
+}
+.leaderHint .stats {
+  margin-top: 8px;
+}
+.leaderHint:hover > div,
+.leaderHint:focus-within > div {
+  display: block;
+}
+.leaderHint:hover::details-content,
+.leaderHint:focus-within::details-content {
+  content-visibility: visible;
+}
+.formation {
+  scroll-margin-top: 14px;
+}
+.formation h3 {
+  font-size: 16px;
+}
+.vacancy {
+  border: 1px dashed #84f4db;
+  color: #84f4db;
+  min-height: 88px;
+}
+.offer[aria-pressed="true"] {
+  outline: 2px solid #84f4db;
+  background: #1e3a43;
+}
+.damage {
+  color: #ffb198;
+  font-weight: bold;
+  margin-top: 8px;
+}
+.damage b {
+  display: block;
+  color: #ff878d;
+}
+.destroyed {
+  background: #441e29;
+  border-color: #ff878d;
+}
+@media (max-width: 720px) {
+  .offer,
+  .vacancy {
+    padding: 6px 2px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .offer strong {
+    font-size: 13px;
+    min-height: 34px;
+  }
+  .offer .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+  }
+  .damage {
+    font-size: 12px;
+  }
+}

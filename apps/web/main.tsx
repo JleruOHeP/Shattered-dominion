@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   warlords,
   start,
@@ -32,26 +32,42 @@ function stats(c: Card) {
     </span>
   );
 }
-function board(side: Board, title: string) {
+function board(
+  side: Board,
+  title: string,
+  hits?: number[],
+  deploy?: (lane: number) => void,
+) {
   return (
-    <section>
-      <h3>{title}</h3>
+    <section className="formation">
+      <h3>
+        {title} · {side.length - 3} in deck
+      </h3>
       <div className="lanes">
-        {side.slice(0, 3).map((c, i) => (
-          <article key={i} className={c?.faction}>
-            <small>LANE 0{i + 1}</small>
-            <strong>{c?.name || "Vacant"}</strong>
-            {c && stats(c)}
-          </article>
-        ))}
+        {side.slice(0, 3).map((c, i) => {
+          const damage = hits?.[i] ?? 0;
+          const destroyed = c && damage >= c.hp;
+          return !c && deploy ? (
+            <button key={i} className="vacancy" onClick={() => deploy(i)}>
+              Place in lane {i + 1}
+            </button>
+          ) : (
+            <article
+              key={i}
+              className={(c?.faction ?? "") + (destroyed ? " destroyed" : "")}
+            >
+              <small>LANE 0{i + 1}</small>
+              <strong>{c?.name || "Vacant"}</strong>
+              {c && stats({ ...c, hp: Math.max(0, c.hp - damage) })}
+              {hits && c && (
+                <div className="damage">
+                  −{damage} damage{destroyed && <b>Destroyed</b>}
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
-      <p>
-        Reserves ·{" "}
-        {side
-          .slice(3)
-          .map((c) => c!.name + " (" + c!.hp + " HP)")
-          .join(" → ") || "None"}
-      </p>
     </section>
   );
 }
@@ -63,8 +79,17 @@ function App() {
     ),
   );
   const [since, reset] = useState(Date.now);
+  const [paused, pause] = useState(false);
+  const [selected, select] = useState(0);
+  useEffect(() => {
+    if (!paused) return;
+    document.querySelector(".formation")?.scrollIntoView({ block: "start" });
+    const timer = window.setTimeout(() => pause(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [paused]);
   const s = view(game),
-    phase = s.phase,
+    phase = paused ? "damage" : s.phase,
+    placing = phase === "place",
     first = phase === "warlord",
     draft = phase === "draft",
     building = phase === "build",
@@ -73,18 +98,14 @@ function App() {
   const [elapsed, finish] = useState(0);
   function send(a: Action) {
     const updated = step(game, a);
+    select(0);
+    if ("mode" in a) pause(true);
     set(updated);
     if (updated.phase === "result") finish(Date.now() - since);
-    if ("pick" in a || "confirm" in a || updated.phase === "result")
-      window.scrollTo(0, 0);
+    if ("pick" in a || "confirm" in a || "warlord" in a) window.scrollTo(0, 0);
   }
   function edit(cards: Card[]) {
     send({ line: cards.map((c) => c.id) });
-  }
-  function move(i: number, d: number) {
-    const line = s.line.slice();
-    line.splice(i + d, 0, ...line.splice(i, 1));
-    edit(line);
   }
   const issue = error(
     s.warlord ? [s.warlord, ...s.pool] : s.pool,
@@ -117,21 +138,37 @@ function App() {
             HP.
           </p>
           <p>
-            Empty lanes redirect to the nearest enemy, left first on ties.
-            Reserves fill gaps from the left. Eliminate all enemies to win.
-            Simultaneous elimination or 20 rounds means a draw. Refresh ends
-            your match.
+            Empty lanes redirect to the nearest enemy, left first on ties. Take
+            turns placing your warlord first, then choose from up to three
+            random squad cards for each empty lane. Unchosen cards stay in your
+            deck. Eliminate all enemies to win. Simultaneous elimination or 20
+            rounds means a draw. Refresh ends your match.
           </p>
         </details>
       </header>
       <main>
         <nav>
           {["Warlord", "Draft", "Build", "Battle", "Result"].map((p, i) => (
-            <span key={p} className={phase === p.toLowerCase() ? "active" : ""}>
+            <span
+              key={p}
+              className={
+                (placing || paused ? "battle" : phase) === p.toLowerCase()
+                  ? "active"
+                  : ""
+              }
+            >
               0{i + 1} {p}
             </span>
           ))}
         </nav>
+        {draft && s.warlord && (
+          <details className="leaderHint">
+            <summary>Warlord · {s.warlord.name} ⓘ</summary>
+            <div>
+              {s.warlord.faction} · 20 points · Deploy first{stats(s.warlord)}
+            </div>
+          </details>
+        )}
         <small>
           {first
             ? "WARLORD SELECTION"
@@ -142,10 +179,14 @@ function App() {
                 ((s.pool.length % 7) + 1) +
                 " / 7"
               : building
-                ? "DEPLOYMENT"
+                ? "SQUAD SELECTION"
                 : done
                   ? "AFTER ACTION"
-                  : "ROUND " + (s.history.length + 1) + " / 20"}
+                  : placing && !last
+                    ? "DEPLOYMENT"
+                    : "ROUND " +
+                      (s.history.length + (paused || placing ? 0 : 1)) +
+                      " / 20"}
           {s.free ? " · UNCAPPED" : ""}
         </small>
         <h1>
@@ -160,7 +201,13 @@ function App() {
                     last!.outcome === "Mutual elimination"
                       ? "Draw · "
                       : "") + last!.outcome
-                  : "Choose your attack"}
+                  : paused
+                    ? "Damage dealt"
+                    : placing
+                      ? last
+                        ? "Choose reinforcements"
+                        : "Deploy your squad"
+                      : "Choose your attack"}
         </h1>
         <p>
           {first
@@ -170,12 +217,18 @@ function App() {
                 (s.pool.length + 1) +
                 " of 14 · Pass the remaining units to your rival."
               : building
-                ? "First three units deploy left to right. Remaining units reinforce in order."
+                ? "Choose your squad. You and your rival will take turns placing units."
                 : done
                   ? "Battle ended in " +
                     s.history.length +
                     " rounds. Review the exchanges below."
-                  : "Both sides strike together. Damage previews show hits on each enemy lane."}
+                  : paused
+                    ? "Both sides struck together."
+                    : placing
+                      ? s.offer[0].commander
+                        ? "Place your warlord in any lane. Your rival places next."
+                        : "Select a card, then choose a vacant lane. Unchosen cards stay in your deck."
+                      : "Both sides strike together. Damage previews show hits on each enemy lane."}
         </p>
         {done && (
           <div className="actions">
@@ -219,23 +272,9 @@ function App() {
                 {s.line.map((c, i) => (
                   <div className="row" key={c.id}>
                     <span>
-                      {i < 3 ? "L" + (i + 1) : "R" + (i - 2)} · {c.name} ·{" "}
-                      {c.points} pt{stats(c)}
+                      {c.commander ? "Warlord" : "Unit"} · {c.name} · {c.points}{" "}
+                      pt{stats(c)}
                     </span>
-                    <button
-                      aria-label={"Move up " + c.name}
-                      disabled={!i}
-                      onClick={() => move(i, -1)}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      aria-label={"Move down " + c.name}
-                      disabled={i === s.line.length - 1}
-                      onClick={() => move(i, 1)}
-                    >
-                      ↓
-                    </button>
                     <button
                       aria-label={"Remove " + c.name}
                       disabled={c.commander}
@@ -250,7 +289,7 @@ function App() {
                   disabled={!!issue}
                   onClick={() => send({ confirm: true })}
                 >
-                  {issue || "Begin battle →"}
+                  {issue || "Deploy squad →"}
                 </button>
                 <h3>Available units</h3>
               </section>
@@ -314,11 +353,45 @@ function App() {
             )}
           </>
         )}
-        {(done || phase === "battle") && (
+        {(done || placing || paused || phase === "battle") && (
           <>
-            {board(s.bot, "Rival")}
-            {board(s.you, "Your squad")}
-            {!done && (
+            {board(
+              paused ? last!.b : s.bot,
+              "Rival",
+              paused ? last!.player.hits : undefined,
+            )}
+            {board(
+              paused ? last!.a : s.you,
+              "Your squad",
+              paused ? last!.enemy.hits : undefined,
+              placing
+                ? (lane) => send({ place: s.offer[selected].id, lane })
+                : undefined,
+            )}
+            {placing && (
+              <section>
+                <h3>Choose a card</h3>
+                <div className="lanes offers">
+                  {s.offer.map((c, i) => (
+                    <button
+                      className={"offer " + c.faction}
+                      key={c.id}
+                      aria-pressed={selected === i}
+                      onClick={() => select(i)}
+                    >
+                      <strong>{c.name}</strong>
+                      {stats(c)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {paused && (
+              <p role="status">
+                {modes[last!.player.m]} vs {modes[last!.enemy.m]}
+              </p>
+            )}
+            {phase === "battle" && (
               <div className="lanes">
                 {modes.map((mode, m) => (
                   <button
@@ -356,7 +429,7 @@ function App() {
                                 {c.attack[attack.m]} damage · HP {c.hp} →{" "}
                                 {after[k]?.id === c.id
                                   ? after[k]!.hp
-                                  : "0 · " + (after[k]?.name || "Vacant")}
+                                  : "0 · Destroyed"}
                               </p>
                             ),
                         )}

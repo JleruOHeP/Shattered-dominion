@@ -6,8 +6,7 @@ import {
   choose,
   pick,
   record,
-  round,
-  type Board,
+  type State,
 } from "../packages/game-engine";
 import { catalog } from "../packages/game-content";
 import assert from "node:assert/strict";
@@ -23,8 +22,20 @@ function run(seed: number) {
   );
   const line = build([s.warlord!, ...s.pool]);
   s = step(step(s, { line: line.map((c) => c.id) }), { confirm: true });
-  assert.equal(error([s.botWarlord!, ...s.rival], s.bot as typeof line), "");
-  while (s.phase === "battle") {
+  assert.equal(
+    error([s.botWarlord!, ...s.rival], s.bot.slice(3) as typeof line),
+    "",
+  );
+  while (s.phase !== "result") {
+    if (s.phase === "place") {
+      assert.equal(
+        s.offer.length,
+        s.offer[0].commander ? 1 : Math.min(3, s.you.length - 3),
+      );
+      s = step(s, { place: s.offer[0].id, lane: s.you.indexOf(null) });
+      continue;
+    }
+    assert(s.phase === "battle");
     assert(s.history.length < 20);
     s = step(s, { mode: choose(s.you, s.bot) });
   }
@@ -49,31 +60,41 @@ for (let i = 0; i < 1000; i++) {
 }
 console.log(stats);
 for (let i = 0; i < 504; i++) {
-  let a: Board = [
+  const a = [
     catalog[i % 3],
     catalog[23 + (i % 8)],
     catalog[23 + ((i + 1) % 8)],
   ];
-  let b: Board = [
+  const b = [
     catalog[(i + 1) % 3],
     ...Array.from({ length: 7 }, (_, j) => catalog[3 + ((i + j) % 10)]),
   ];
-  for (const side of [a, b])
-    side.splice(Math.floor(i / 3) % 3, 0, side.shift()!);
-  for (let j = 1; j <= 20; j++) {
-    const r = round(
-      a,
-      b,
-      Math.floor(i / 9) % 2 === 0 ? choose(a, b) : (j + i) % 3,
-      Math.floor(i / 9) % 2 === 0 ? choose(b, a) : (j + i) % 3,
-      j,
-    );
-    if (r.outcome) {
-      add("fixture " + r.outcome);
-      break;
+  let state: State = step(
+    {
+      ...start(i),
+      phase: "build",
+      warlord: a[0],
+      botWarlord: b[0],
+      pool: a.slice(1),
+      rival: b.slice(1),
+      line: a,
+    },
+    { confirm: true },
+  );
+  while (state.phase !== "result") {
+    if (state.phase === "place") {
+      const lane = state.offer[0].commander
+        ? Math.floor(i / 3) % 3
+        : state.you.indexOf(null);
+      state = step(state, { place: state.offer[0].id, lane });
+      continue;
     }
-    a = r.you;
-    b = r.bot;
+    const mode =
+      Math.floor(i / 9) % 2 === 0
+        ? choose(state.you, state.bot)
+        : (state.history.length + 1 + i) % 3;
+    state = step(state, { mode });
   }
+  add("fixture " + state.history.at(-1)!.outcome);
 }
 console.log(stats);

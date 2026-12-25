@@ -79,11 +79,12 @@ test("focus, mutual fire, reinforcement order and commander loss", () => {
   expect(r.player.hits).toEqual([6, 0, 1]);
   expect(r.bot[0]).toBeNull();
   expect(r.bot[2]?.hp).toBe(d.hp - 1);
-  expect(r.you).toEqual([e, left[1], f]);
+  expect(r.you).toEqual([null, left[1], null, e, f]);
   expect(round(left.slice(0, 4), right, 0, 0, 1).you).toEqual([
-    e,
+    null,
     left[1],
     null,
+    e,
   ]);
   expect(r.outcome).toBe("");
   expect(round(right, left, 0, 0, 1).bot).toEqual(r.you);
@@ -116,7 +117,18 @@ test("builder rejects invalid confirmation and attacks without mutating commands
   const ids = [a, ...s.pool.slice(0, 7)].map((c) => c.id);
   const full = step(s, { line: ids });
   expect(() => step(full, { confirm: true })).toThrow("Over");
-  const battle = step({ ...full, free: true }, { confirm: true });
+  let battle = step({ ...full, free: true }, { confirm: true });
+  expect(battle.offer).toEqual([a]);
+  battle = step(battle, { place: a.id, lane: 2 });
+  expect(battle.you[2]).toBe(a);
+  expect(battle.bot.slice(0, 3).filter(Boolean)).toHaveLength(1);
+  expect(new Set(battle.offer).size).toBe(3);
+  expect(() => step(battle, { place: a.id, lane: 0 })).toThrow();
+  expect(() => step(battle, { place: battle.offer[0].id, lane: 2 })).toThrow();
+  for (const lane of [1, 0])
+    battle = step(battle, { place: battle.offer[1].id, lane });
+  expect(replay(record(battle))).toEqual(battle);
+
   expect(battle.phase).toBe("battle");
   expect(error([s.botWarlord!, ...s.rival], battle.bot as typeof catalog)).toBe(
     "",
@@ -158,4 +170,23 @@ test("lock a predefined warlord outside every draft pack and pool", () => {
     };
     expect(replay(old)).toEqual(s);
   }
+});
+test("replace two casualties with the remaining two cards, then one", () => {
+  const s = {
+    ...start(12),
+    phase: "battle" as const,
+    pending: 0,
+    you: [weak, a, weak, e, f],
+    bot: [a, b, c],
+  };
+  const hit = step(s, { mode: 1 });
+  expect(hit.phase).toBe("place");
+  expect(new Set(hit.offer)).toEqual(new Set([e, f]));
+  const next = step(hit, { place: f.id, lane: 2 });
+  expect(next.offer).toEqual([e]);
+  const ready = step(next, { place: e.id, lane: 0 });
+  expect(ready.phase).toBe("battle");
+  expect(ready.you[0]).toBe(e);
+  expect(ready.you[2]).toBe(f);
+  expect(ready.you.length).toBe(3);
 });

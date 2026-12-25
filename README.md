@@ -15,6 +15,8 @@ Prototype 0.1 is ready for local playtesting. No license has been selected.
 
 Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Select one of three predefined warlords before drafting. Your warlord reserves 20 points and one active lane. Draft 14 regular units, build a squad and battle. Refresh discards the match. Export a replay from the results screen before restarting.
 
+Hover over the warlord near the top of the draft, or tap it, to review its stats. After building, place your warlord first. Alternate with the rival by choosing a card and then a vacant lane. Each regular placement offers up to three random remaining squad cards. After each damage pause, replace destroyed cards the same way. See [combat rules](docs/mechanics/combat.md).
+
 The [approved change](openspec/changes/validate-draft-squad-loop/proposal.md) defines this prototype where older design notes differ. See [test evidence and pilot instructions](openspec/changes/validate-draft-squad-loop/evidence.md).
 
 ## Verification

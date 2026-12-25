@@ -4,6 +4,7 @@ import { record, replay } from "../packages/game-engine/index.ts";
 for (const width of [360, 1280])
   for (const free of [false, true]) {
     test("match " + width + " " + free, async ({ browser }) => {
+      test.setTimeout(65000);
       const page = await browser.newPage({
         viewport: { width, height: 800 },
         hasTouch: true,
@@ -22,23 +23,33 @@ for (const width of [360, 1280])
       await check();
       await expect(page.locator(".mark")).toHaveCount(0);
       await expect(page.getByText(/Pick 1 of 14/)).toBeVisible();
+      await page.locator(".leaderHint summary").hover();
+      await expect(page.locator(".leaderHint .stats")).toBeVisible();
       for (let i = 0; i < 14; i++) await unit.tap();
       await expect(page.locator(".primary")).toBeDisabled();
       await check();
       for (let i = 0; i < (free ? 7 : 2); i++) await unit.tap();
-      await page
-        .getByLabel(/Move up/)
-        .last()
-        .tap();
       await page.locator(".primary").tap();
-      await expect(page.locator(".mode")).toHaveCount(3);
-      for (let i = 0; i < 20 && (await page.locator(".mode").count()); i++) {
+      await expect(page.locator(".vacancy")).toHaveCount(3);
+      let rounds = 0;
+      let destroyed = false;
+      while (!(await page.getByText("Export replay").count())) {
         await check();
-        await page
-          .locator(".mode")
-          .nth(i % 3)
-          .tap();
+        if (await page.locator(".offer").count()) {
+          await page.locator(".offer").last().tap();
+          await page.locator(".vacancy").last().tap();
+        } else {
+          expect(rounds).toBeLessThan(20);
+          await page
+            .locator(".mode")
+            .nth(rounds++ % 3)
+            .tap();
+          await expect(page.locator(".damage").first()).toBeVisible();
+          destroyed ||= (await page.locator(".destroyed").count()) > 0;
+          await expect(page.locator(".damage")).toHaveCount(0);
+        }
       }
+      expect(destroyed).toBeTruthy();
       await check();
       const download = page.waitForEvent("download");
       await page.getByText("Export replay").click();
