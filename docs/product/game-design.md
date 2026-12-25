@@ -1,0 +1,2 @@
+# Game design v0.1
+Confirmed: draft-first card game, points-based deck building, original world. Proposed: draft 15 cards, build a 100-point squad of 3–8 units including one commander, deploy three lanes with reserves, choose squad-wide attack type, replace defeated units. Five-battle runs with one extra pick between battles. All numbers and rules provisional. Open: shared packs versus independent offers, PvP versus solo, targeting, initiative, commander defeat, ties and faction restrictions. Validate fun before production.
