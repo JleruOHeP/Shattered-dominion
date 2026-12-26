@@ -55,3 +55,7 @@ Rows count seat appearances. A match contributes to multiple groups. Turns are p
 - Aggression won 76.5% of fixed fixtures, while wide squads won 23.9%. Compare burst against protection and test whether rotating an injured elite is worth an attack. The fixed cohort includes a different mix of opponents from the draft cohort.
 - Fixed matchups reached the turn cap in 252/1,800 cases. Defence and support had 187 and 164 timeouts respectively in 720 appearances each. Check shielding and healing loops. Draft timeout examples include seeds 33 and 48 with the simulation's picks and policy.
 - The AI compares immediate value and a follow-up after movement. It does not plan multi-turn combinations. No card stats were retuned from these results. Test Captain rotation with an exhausted unit and Architect burst before modifying the economy.
+
+## Hosted browser follow-up
+
+The first GitHub run timed out in three Chromium cases after the local suite passed. The revised flows assert the count after each pick, selection and deployment and move the pointer away from the expanding hint. They use touch for the first pick and cancellation, keyboard for commander selection and clicks for changing lists. The revised four-case local suite passed. Individual locator timeouts are bounded for failure diagnosis.
