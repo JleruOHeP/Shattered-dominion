@@ -1,2 +1,12 @@
 # Architecture
-Proposed TypeScript monorepo: apps/web (React, Vite, mobile-first UI), packages/game-engine (pure deterministic rules, seeded RNG, draft, deck validation, combat, AI and simulation), packages/game-content (validated JSON cards and factions). Local persistence initially; Capacitor for Android. Phaser optional only if needed. Vitest for rules, Playwright for flows, GitHub Actions for CI. No backend until justified. Separate game state from rendering and keep platform APIs behind adapters.
+
+Node 24 npm workspaces. The application builds with Vite to apps/web/dist and runs entirely in the browser. No API or cloud storage is needed.
+
+- packages/game-content defines the validated catalog, discriminated unit and commander types and shared ability templates.
+- packages/game-engine/draft.ts owns seeded dealing, validation and roster scoring. index.ts handles match phases, both seats' draft choices, placement, command recording and replay. Initiative mixes the seed separately from pack ordering.
+- combat.ts owns rules configuration, target queries, effective prices, legal commands, immutable transitions, effect resolution and outcome evaluation. A side has three nullable lanes then its bench. Commands address slots in the current snapshot. A unit moves with all runtime fields. Event IDs combine the seat and catalog ID. Effects resolve before casualty cleanup. A failed command throws before changing state.
+- ai.ts projects the visible battlefield for a seat, masking opposing reserves. The replaceable policy scores permitted actions, including one further action after movement. The full engine validates decisions again. Simulations use the same path.
+- apps/web/main.tsx manages the local session, timing and export. Battle.tsx presents the seat projection and confirms commands. Brief feedback delays do not advance rules. No hidden-state security guarantee exists in a local client.
+- Rules 4 exports capture the seed, economy, commands for both seats and ordered events. Preserve packages/legacy as the frozen reader for rules 1–3. Bump the version before changing deterministic behaviour.
+
+Both branch pushes run automated checks and build a web-dist artifact. Only main has the AWS deployment job. Deploy the compiled directory at the site root. Android packaging remains deferred.

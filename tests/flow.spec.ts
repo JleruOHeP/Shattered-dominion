@@ -1,66 +1,104 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { record, replay } from "../packages/game-engine/index.ts";
+import { replay } from "../packages/game-engine/index.ts";
 for (const width of [360, 1280])
   for (const free of [false, true]) {
     test("match " + width + " " + free, async ({ browser }) => {
-      test.setTimeout(65000);
+      test.setTimeout(120000);
       const page = await browser.newPage({
         viewport: { width, height: 800 },
         hasTouch: true,
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      // Shorten presentation-only pauses in automated runs.
+      await page.addInitScript(() => {
+        const original = window.setTimeout.bind(window);
+        window.setTimeout = ((
+          fn: TimerHandler,
+          ms?: number,
+          ...args: unknown[]
+        ) =>
+          original(
+            fn,
+            [850, 420, 320].includes(ms ?? 0) ? 50 : ms,
+            ...args,
+          )) as typeof window.setTimeout;
       });
       await page.goto("/?seed=42" + (free ? "&research=B" : ""));
       async function check() {
         expect(
           await page.evaluate(() => document.body.scrollWidth <= innerWidth),
         ).toBe(true);
+        expect(errors).toEqual([]);
       }
-      const unit = page.locator(".unit").first();
       await check();
-      await expect(page.locator(".unit")).toHaveCount(3);
+      const unit = page.locator(".unit").first();
       await unit.focus();
       await page.keyboard.press("Enter");
-      await check();
-      await expect(page.locator(".mark")).toHaveCount(0);
-      await expect(page.getByText(/Pick 1 of 14/)).toBeVisible();
+      await expect(page.getByText(/Pick 1 of 14/i)).toBeVisible();
       await page.locator(".leaderHint summary").hover();
-      await expect(page.locator(".leaderHint .stats")).toBeVisible();
+      await expect(page.locator(".leaderHint div")).toBeVisible();
       for (let i = 0; i < 14; i++) await unit.tap();
       await expect(page.locator(".primary")).toBeDisabled();
       await check();
-      for (let i = 0; i < (free ? 7 : 2); i++) await unit.tap();
+      const choices = free
+        ? page.locator(".mark")
+        : page.locator(".mark").filter({ hasText: /· (10|20) pt/ });
+      for (let i = 0; i < (free ? 8 : 3); i++) await choices.nth(i).tap();
       await page.locator(".primary").tap();
-      await expect(page.locator(".vacancy")).toHaveCount(3);
-      let rounds = 0;
-      let destroyed = false;
-      while (!(await page.getByText("Export replay").count())) {
+      await check();
+      for (let i = 0; i < 3; i++) await page.locator(".starter").first().tap();
+      await page.getByRole("button", { name: "Begin battle" }).click();
+      await check();
+      await expect(page.locator(".arena")).toBeVisible();
+      const result = page.getByText("Export replay");
+      let attacked = false,
+        filled = false;
+      for (let n = 0; n < 150; n++) {
+        const available = page.locator('.fighter[data-seat="0"]:enabled');
+        await result
+          .or(available)
+          .or(page.locator('[data-action="end"]'))
+          .first()
+          .waitFor({ timeout: 10000 });
+        if (await result.count()) break;
         await check();
-        if (await page.locator(".offer").count()) {
-          await page.locator(".offer").last().tap();
-          await page.locator(".vacancy").last().tap();
+        const bench = page.locator(".bench .fighter:enabled");
+        if (await bench.count()) {
+          await bench.first().tap();
+          filled = true;
+          await page.locator(".valid").first().tap();
         } else {
-          expect(rounds).toBeLessThan(20);
-          await page
-            .locator(".mode")
-            .nth(rounds++ % 3)
-            .tap();
-          await expect(page.locator(".damage").first()).toBeVisible();
-          destroyed ||= (await page.locator(".destroyed").count()) > 0;
-          await expect(page.locator(".damage")).toHaveCount(0);
+          const ready = available.filter({ hasText: "Ready" });
+          if (await ready.count()) await ready.first().tap();
+          const attack = page.locator('[data-action="attack"]:enabled');
+          if (await attack.count()) {
+            await attack.tap();
+            if (!attacked) {
+              await expect(page.locator(".confirm")).toBeDisabled();
+              await page.getByText("Cancel").tap();
+              await ready.first().tap();
+              await attack.tap();
+            }
+            await page.locator(".valid").first().tap();
+            attacked = true;
+          } else await page.locator('[data-action="end"]').tap();
         }
+        await page.locator(".confirm").tap();
       }
-      expect(destroyed).toBeTruthy();
+      expect(attacked).toBe(true);
+      if (free) expect(filled).toBe(true);
       await check();
       const download = page.waitForEvent("download");
-      await page.getByText("Export replay").click();
+      await result.click();
       const log = JSON.parse(
         readFileSync(await (await download).path(), "utf8"),
       );
-      expect(record(replay(log)).history).toEqual(log.history);
+      expect(replay(log).history).toEqual(log.history);
       expect(log.free).toBe(free);
       await page.getByText(/Draft again/).tap();
       await expect(page.locator(".leaders")).toBeVisible();
-      await expect(page.getByText(/UNCAPPED/)).toHaveCount(0);
       await page.close();
     });
   }

@@ -1,7 +1,18 @@
-# Combat
+# Command Point Combat
 
-Place your warlord in any of three lanes. Your rival responds immediately. Alternate filling empty lanes, choosing a card and a lane each time. Each regular offer samples up to three distinct cards from that side’s remaining built squad. Unchosen units remain in the deck. The player opens each placement sequence. Skip a side when it has no vacancies or no cards.
+A seeded initiative draw selects the first side. Each individual turn begins with 3 CP. Ready that side's living units including reserves, refresh discounts and expire that side's shields and reductions. Fill as many vacant lanes as possible from the bench at no charge. Choose the lane if short of reserves. Reinforcements may act immediately.
 
-Choose one attack mode for all active units. Damage is simultaneous. Target the opposite lane or the nearest occupied lane, favouring the left on ties. The board shows incoming damage and destruction for 1.6 seconds, including the final round. If combat continues, fill vacancies with fresh offers. Reinforcements attack starting next round. The warlord follows normal casualty rules.
+| Action | CP | Effect |
+|---|---:|---|
+| Standard attack | 1 | Printed damage and enemy pattern |
+| Special | 2 | Printed ability and target |
+| Defend | 1 | Reduce each hit by 15 until own next turn |
+| Swap | 1 | Exchange adjacent occupied friendly lanes |
+| Rotate | 1 | Exchange a living active unit with a reserve |
+| End | 0 | Discard unspent points and pass |
 
-Eliminate the opposing squad including reserves to win. Mutual elimination or both sides surviving 20 rounds yields a draw.
+Attack, special and Defend exhaust their actor even when discounted. Swap and rotation preserve damage, activation and temporary effects. Exhausted units may still move. Use free actions before the last CP. Zero CP immediately ends the turn. Suppression expires at the end of the affected side's turn.
+
+Select an actor and action, choose a highlighted target when required, then confirm. Cancel without spending. The log records action costs, damage, absorption and casualties. Opposing attacks use the nearest occupied enemy lane when facing a gap, with either equally near target selectable. All regular units have a standard attack that can reach a surviving enemy.
+
+Remove defeated units permanently after the effect batch. Empty active lanes with living reserves do not lose. Annihilating all opposing units wins. Mutual elimination draws. If both sides remain after turn 40 the battle draws.

@@ -9,15 +9,19 @@ Original draft-first tactical card game for web and Android. Draft a limited poo
 - [Roadmap](docs/product/roadmap.md)
 - [Agent instructions](AGENTS.md)
 
-Prototype 0.1 is ready for local playtesting. No license has been selected.
+Command Point Combat is ready for local playtesting. No license has been selected.
 
 ## Local play
 
-Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Select one of three predefined warlords before drafting. Your warlord reserves 20 points and one active lane. Draft 14 regular units, build a squad and battle. Refresh discards the match. Export a replay from the results screen before restarting.
+Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Choose a commander, draft 14 regular units in two passing waves and build a 3–8 unit squad. The commander counts towards 100 points and stays off the battlefield.
 
-Hover over the warlord near the top of the draft, or tap it, to review its stats. After building, place your warlord first. Alternate with the rival by choosing a card and then a vacant lane. Each regular placement offers up to three random remaining squad cards. After each damage pause, replace destroyed cards the same way. See [combat rules](docs/mechanics/combat.md).
+Choose three starters in lane order. Each turn, fill vacancies for free, then spend 3 CP on individual actions. Select a unit, action and highlighted target, then confirm. Attack, special or Defend once per unit. Movement preserves exhaustion. Zero CP passes automatically. Win by eliminating all opposing units including reserves. Refresh discards the match.
 
-The [approved change](openspec/changes/validate-draft-squad-loop/proposal.md) defines this prototype where older design notes differ. See [test evidence and pilot instructions](openspec/changes/validate-draft-squad-loop/evidence.md).
+See [combat rules](docs/mechanics/combat.md), [commander benefits](docs/mechanics/drafting.md) and [simulation evidence](openspec/changes/command-point-combat/evidence.md). Append `?seed=42` for reproducible packs or `?seed=42&research=B` for the uncapped human research condition. Restart always returns to capped play.
+
+## Deployment
+
+Pushes to `command-point-combat` and `main` build a downloadable `web-dist` artifact. The deployment job publishes only from main. To test the static files locally after building, run `python3 -m http.server 8080 --directory apps/web/dist` and open http://localhost:8080.
 
 ## Verification
 
