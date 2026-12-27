@@ -21,7 +21,13 @@ See [combat rules](docs/mechanics/combat.md), [commander benefits](docs/mechanic
 
 ## Deployment
 
-Pushes to `command-point-combat` and `main` build a downloadable `web-dist` artifact. The deployment job publishes only from main. To test the static files locally after building, run `python3 -m http.server 8080 --directory apps/web/dist` and open http://localhost:8080.
+Pushes to any branch containing this workflow automatically run unit tests, build web-dist and publish to the same live S3 site. Tags and branch deletions do not deploy. AWS OIDC must trust the pushing branch.
+
+To publish another branch, open **Actions → Deploy Shattered Dominion → Run workflow**. Under **Use workflow from**, select a branch containing this workflow update. Enter the source branch name (for example, `feature/new-cards`) or leave it blank to publish the selected branch. Select **Run workflow**. This replaces the live site in the same S3 bucket.
+
+AWS OIDC must trust the workflow branch. If AWS trusts only `main`, use the updated workflow from `main` and specify the source branch separately. The build job runs without AWS credentials. The deployment job publishes the tested artifact.
+
+To test the static files locally after building, run `python3 -m http.server 8080 --directory apps/web/dist` and open http://localhost:8080.
 
 ## Verification
 

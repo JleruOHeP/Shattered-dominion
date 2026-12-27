@@ -9,4 +9,4 @@ Node 24 npm workspaces. The application builds with Vite to apps/web/dist and ru
 - apps/web/main.tsx manages the local session, timing and export. Battle.tsx presents the seat projection and confirms commands. Brief feedback delays do not advance rules. No hidden-state security guarantee exists in a local client.
 - Rules 4 exports capture the seed, economy, commands for both seats and ordered events. Preserve packages/legacy as the frozen reader for rules 1–3. Bump the version before changing deterministic behaviour.
 
-Both branch pushes run automated checks and build a web-dist artifact. Only main has the AWS deployment job. Deploy the compiled directory at the site root. Android packaging remains deferred.
+Pushes to any branch containing this workflow automatically run unit tests, build web-dist and publish to the same live S3 site. Tags and branch deletions do not deploy. AWS OIDC must trust the pushing branch. Manual runs can publish any source branch. All deployments share a production concurrency group. Deploy the compiled directory at the site root. Android packaging remains deferred.

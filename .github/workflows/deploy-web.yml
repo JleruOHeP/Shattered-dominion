@@ -3,9 +3,13 @@ name: Deploy Shattered Dominion
 on:
   push:
     branches:
-      - main
-      - command-point-combat
+      - '**'
   workflow_dispatch:
+    inputs:
+      source_branch:
+        description: "Branch to publish to the live site (blank uses the selected branch)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -16,11 +20,15 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref_type == 'branch' && github.event.deleted != true
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_branch && format('refs/heads/{0}', inputs.source_branch) || github.sha }}
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -46,7 +54,9 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: publish-web-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
