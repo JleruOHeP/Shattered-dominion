@@ -375,3 +375,170 @@ header details[open] {
     font-size: 12px;
   }
 }
+.fine {
+  display: block;
+  line-height: 1.45;
+  color: #bacadc;
+  font-size: 14px;
+  margin: 8px 0;
+}
+.mark > span:last-child,
+.starter > span:last-child {
+  width: 60%;
+  text-align: right;
+}
+.row .stats {
+  margin: auto;
+}
+.mark,
+.starter {
+  flex-wrap: nowrap;
+}
+.leaders .fine {
+  min-height: 42px;
+}
+.budget + .primary {
+  margin: 12px;
+}
+.combat {
+  max-width: 780px;
+}
+.arena {
+  margin: 10px auto;
+}
+.turn,
+.caption,
+.controls,
+.bench {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.turn {
+  background: #12333b;
+  color: #9effea;
+  padding: 10px;
+  border-radius: 10px;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+header details[open] {
+  z-index: 3;
+}
+.caption {
+  font: 14px monospace;
+  color: #b8cbda;
+  margin: 12px auto 6px;
+}
+.fighter {
+  border-top: 2px solid var(--accent);
+  padding: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fighter:disabled {
+  opacity: 1;
+}
+.fighter strong {
+  font-size: 16px;
+  margin: 6px 0;
+}
+.fighter span,
+.fighter b {
+  display: block;
+  font-size: 13px;
+}
+.fighter meter {
+  display: block;
+  width: 96%;
+  margin: 5px auto;
+  accent-color: #81f1da;
+}
+.fighter.valid {
+  outline: 2px dashed #7bdac8;
+}
+.fighter[aria-pressed="true"] {
+  outline: 3px solid #ffce77;
+  background: #36322a;
+}
+.ready {
+  color: #83e3d0;
+}
+.tired {
+  color: #f2aa79;
+}
+.bench {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.panel {
+  padding: 10px 4px;
+  margin: 12px auto;
+  background: #121e2b;
+  border-radius: 12px;
+}
+.panel p,
+.panel .fine {
+  margin: 4px auto 8px;
+}
+.controls {
+  margin-top: 10px;
+}
+.controls button {
+  text-transform: capitalize;
+  font-size: 14px;
+  padding: 12px;
+}
+.controls span {
+  display: block;
+  font-size: 12px;
+}
+.entry {
+  border-top: 1px solid #28374a;
+  padding: 8px;
+  color: #bacadc;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .leaders .fine {
+    margin: 2px;
+    font-size: 12px;
+    min-height: 0;
+  }
+  .leaders svg {
+    max-height: 80%;
+  }
+  .arena .fighter {
+    padding: 6px 2px;
+  }
+  .fighter strong {
+    font-size: 13px;
+    min-height: 32px;
+  }
+  .fighter span,
+  .fighter small,
+  .fighter b {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .caption {
+    font-size: 12px;
+  }
+  .controls {
+    gap: 5px;
+  }
+  .controls button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .fine {
+    font-size: 12px;
+  }
+  .row > span:first-child {
+    width: 36%;
+  }
+}

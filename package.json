@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite apps/web",
     "build": "tsc --noEmit && vite build apps/web",
-    "test": "vitest run tests/rules.test.ts",
+    "test": "vitest run tests/*.test.ts",
     "e2e": "playwright test",
     "simulate": "node --import tsx tests/simulate.ts"
   },

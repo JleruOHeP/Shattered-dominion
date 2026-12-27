@@ -1,100 +1,167 @@
+import assert from "node:assert/strict";
+import { units, commanders, type Unit } from "../packages/game-content";
 import {
   start,
   step,
   build,
-  error,
-  choose,
   pick,
   record,
-  type State,
+  replay,
+  error,
+  shuffle,
 } from "../packages/game-engine";
-import { catalog } from "../packages/game-content";
-import assert from "node:assert/strict";
-function run(seed: number) {
-  let s = step(start(seed), { warlord: catalog[seed % 3].id });
-  while (s.pack.length)
-    s = step(s, {
-      pick: pick(s.pack, s.warlord!).id,
-    });
-  assert.equal(
-    new Set([...s.pool, ...s.rival].filter((c) => !c.commander)).size,
-    28,
-  );
-  const line = build([s.warlord!, ...s.pool]);
-  s = step(step(s, { line: line.map((c) => c.id) }), { confirm: true });
-  assert.equal(
-    error([s.botWarlord!, ...s.rival], s.bot.slice(3) as typeof line),
-    "",
-  );
-  while (s.phase !== "result") {
-    if (s.phase === "place") {
-      assert.equal(
-        s.offer.length,
-        s.offer[0].commander ? 1 : Math.min(3, s.you.length - 3),
-      );
-      s = step(s, { place: s.offer[0].id, lane: s.you.indexOf(null) });
-      continue;
+import {
+  act,
+  battle,
+  side,
+  type Battle,
+  type Seat,
+} from "../packages/game-engine/combat";
+import { observe, decide } from "../packages/game-engine/ai";
+const stats = new Map<string, number[]>();
+function report(name: string, b: Battle, seat: Seat) {
+  const a = stats.get(name) ?? [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  stats.set(name, a);
+  a[0]++;
+  if (b.result === (seat ? "Defeat" : "Victory")) a[1]++;
+  if (b.result === "Turn limit") a[2]++;
+  if (b.result === "Mutual elimination") a[3]++;
+  a[4] += b.turn;
+  for (const e of b.events)
+    if (e.seat === seat) {
+      if (["attack", "special", "swap", "rotate", "defend"].includes(e.type))
+        a[5] += e.amount;
+      if (["start", "boost"].includes(e.type)) a[6] += e.amount;
+      if (e.type === "start") a[10]++;
+      if (e.type === "special") a[7]++;
+      if (e.type === "reinforce") a[8]++;
+      if (e.type === "rotate") a[9]++;
     }
-    assert(s.phase === "battle");
-    assert(s.history.length < 20);
-    s = step(s, { mode: choose(s.you, s.bot) });
-  }
-  return record(s);
 }
-const stats: Record<string, number> = {};
-function add(key: string) {
-  stats[key] = (stats[key] || 0) + 1;
+function verify(b: Battle) {
+  assert(b.cp >= 0 && b.turn <= 40);
+  for (const [i, s] of b.sides.entries()) {
+    const live = s.slots.filter((u) => u !== null);
+    for (const event of b.events)
+      if (event.type === "destroyed" && event.seat === i)
+        assert(!live.some((u) => u.card.id === event.unit));
+    assert.equal(live.length, new Set(live.map((u) => u.card.id)).size);
+    assert(live.every((u) => u.hp > 0 && u.hp <= u.card.hp));
+  }
 }
 for (let i = 0; i < 1000; i++) {
-  const log = run(i);
-  assert.deepEqual(log, run(i));
-  const h = log.history;
-  add("rounds " + h.length);
-  add(h.at(-1)!.outcome);
-  add("size " + h[0].a.length);
-  add("size " + h[0].b.length);
-  for (const r of h) {
-    add("mode " + r.player.m);
-    add("mode " + r.enemy.m);
+  const leader = commanders[i % 3];
+  let s = step(start(i), { warlord: leader.id });
+  while (s.pack.length) s = step(s, { pick: pick(s.pack, s.pool).id });
+  assert.equal(new Set([...s.pool, ...s.rival]).size, 28);
+  for (const c of commanders)
+    assert.equal(error(s.pool, c, build(s.pool, c)), "");
+  const line = build(s.pool, leader).map((c) => c.id);
+  s = step(step(step(s, { line }), { confirm: true }), {
+    deploy: line.slice(0, 3),
+  });
+  const first = s.fight!.active;
+  // Keep both formations and commander assignments fixed to isolate initiative.
+  let reversed = battle(...s.fight!.sides, first === 0 ? 1 : 0);
+  const reversedFirst = reversed.active;
+  while (!reversed.result) {
+    reversed = act(reversed, decide(observe(reversed)));
+    verify(reversed);
   }
+  report("reversed draft first", reversed, reversedFirst);
+  report("reversed draft second", reversed, first);
+  while (s.phase === "battle") {
+    s = step(s, { command: decide(observe(s.fight!)) });
+    verify(s.fight!);
+  }
+  const b = s.fight!;
+  assert.deepEqual(replay(record(s)).history, b.events);
+  report("draft first", b, first);
+  report("draft second", b, first === 0 ? 1 : 0);
+  if (i < 50 && b.result === "Turn limit") console.log("Draft timeout seed", i);
+  if (i < 3) console.log("Sample", i, b.turn, b.result);
+  b.sides.forEach((v, j) => report("draft " + v.leader.title, b, j as Seat));
 }
-console.log(stats);
-for (let i = 0; i < 504; i++) {
-  const a = [
-    catalog[i % 3],
-    catalog[23 + (i % 8)],
-    catalog[23 + ((i + 1) % 8)],
-  ];
-  const b = [
-    catalog[(i + 1) % 3],
-    ...Array.from({ length: 7 }, (_, j) => catalog[3 + ((i + j) % 10)]),
-  ];
-  let state: State = step(
-    {
-      ...start(i),
-      phase: "build",
-      warlord: a[0],
-      botWarlord: b[0],
-      pool: a.slice(1),
-      rival: b.slice(1),
-      line: a,
-    },
-    { confirm: true },
-  );
-  while (state.phase !== "result") {
-    if (state.phase === "place") {
-      const lane = state.offer[0].commander
-        ? Math.floor(i / 3) % 3
-        : state.you.indexOf(null);
-      state = step(state, { place: state.offer[0].id, lane });
-      continue;
+const groups = {
+  elite: [24, 13, 3],
+  wide: [3, 4, 5, 6, 7, 8, 9],
+  defence: [13, 17, 22, 5],
+  aggression: [18, 19, 16, 3],
+  support: [15, 21, 13, 4],
+};
+for (const [i, [name, ids]] of Object.entries(groups).entries())
+  for (const [other, opponents] of Object.entries(groups).slice(i + 1))
+    for (const a of commanders)
+      for (const b of commanders)
+        for (let seed = 0; seed < 10; seed++) {
+          const roster = (list: number[]) =>
+            shuffle(seed).filter((u) => list.includes(Number(u.id.slice(1))));
+          const x = roster(ids),
+            y = roster(opponents);
+          assert.equal(error(units, a, x), "");
+          assert.equal(error(units, b, y), "");
+          for (const first of [0, 1] as const) {
+            let match = battle(side(a, x), side(b, y), first);
+            while (!match.result) {
+              match = act(match, decide(observe(match)));
+              verify(match);
+            }
+            report(name, match, 0);
+            report(other, match, 1);
+            report("fixture first", match, first);
+            report(a.title, match, 0);
+            report(b.title, match, 1);
+          }
+        }
+// Best affordable roster from each seat's half, prioritising spend over role score.
+for (let seed = 0; seed < 100; seed++) {
+  const deck = shuffle(seed);
+  const a = commanders[seed % 3],
+    b = commanders[Math.floor(seed / 3) % 3];
+  function full(pool: Unit[], leader: typeof a) {
+    const line = build(pool, leader);
+    // Each 14-card pool contains at least six non-elites. Enumerate if the scoring bot underspent.
+    const budget = 10 * Math.floor((100 - leader.points) / 10);
+    if (line.reduce((n, c) => n + c.points, 0) === budget) return line;
+    function find(i: number, left: number, chosen: Unit[]): Unit[] | undefined {
+      if (!left && chosen.length >= 3) return chosen;
+      if (left <= 0 || chosen.length >= 8) return;
+      for (let j = i; j < pool.length; j++) {
+        const result = find(j + 1, left - pool[j].points, [...chosen, pool[j]]);
+        if (result) return result;
+      }
     }
-    const mode =
-      Math.floor(i / 9) % 2 === 0
-        ? choose(state.you, state.bot)
-        : (state.history.length + 1 + i) % 3;
-    state = step(state, { mode });
+    return find(0, budget, []) ?? line;
   }
-  add("fixture " + state.history.at(-1)!.outcome);
+  const x = full(deck.slice(0, 14), a),
+    y = full(deck.slice(14), b);
+  for (const first of [0, 1] as const) {
+    let m = battle(side(a, x), side(b, y), first);
+    while (!m.result) {
+      m = act(m, decide(observe(m)));
+      verify(m);
+    }
+    report("budget " + a.title, m, 0);
+    report("budget " + b.title, m, 1);
+  }
 }
-console.log(stats);
+console.log(
+  "group | games | wins | win% | timeout | mutual | turns | CP% | specials per own turn | fills | rotations",
+);
+for (const [name, [n, w, t, d, r, spent, granted, s, f, m, turns]] of stats) {
+  console.log(
+    [
+      name,
+      n,
+      w,
+      ((100 * w) / n).toFixed(1),
+      t,
+      d,
+      (r / n).toFixed(2),
+      ((100 * spent) / granted).toFixed(1),
+      (s / turns).toFixed(2),
+      (f / n).toFixed(2),
+      (m / n).toFixed(2),
+    ].join(" | "),
+  );
+}

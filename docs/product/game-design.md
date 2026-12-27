@@ -1,2 +1,10 @@
-# Game design v0.1
-Confirmed: draft-first card game, points-based deck building, original world. Proposed: select one of three predefined warlords before drafting 14 regular units, build a 100-point squad of 3–8 units including the active warlord, deploy three lanes with reserves, choose squad-wide attack type, replace defeated units. Five-battle runs with one extra pick between battles. All numbers and rules provisional. Open: shared packs versus independent offers, PvP versus solo, targeting, initiative, warlord defeat, ties and faction restrictions. Validate fun before production.
+# Shattered Dominion · Command Point Combat
+
+The current solo prototype asks players to win a three-lane battle with a squad assembled under a 100-point cap from a finite passing draft. The commander sets the budget and tactical modifier. The draft determines available options, the builder commits a subset and battle rewards timing and positioning.
+
+1. Choose a persistent off-board commander and [draft 14 units](../mechanics/drafting.md).
+2. [Build a squad](../mechanics/deck-building.md) of 3–8 units and deploy three.
+3. [Fight alternating turns](../mechanics/combat.md) using command points and [unit abilities](../mechanics/card-abilities.md).
+4. Inspect the action log, export a replay or start a fresh match.
+
+The [approved design](../../openspec/changes/command-point-combat/design.md) supersedes prior simultaneous combat and random placement experiments. Pilot questions include whether players sacrifice attacks for better future positioning, draft differently for each commander and adapt bench use after casualties. Campaigns, competitive modes and monetisation remain deferred.
