@@ -94,11 +94,11 @@ for (let i = 0; i < 1000; i++) {
   b.sides.forEach((v, j) => report("draft " + v.leader.title, b, j as Seat));
 }
 const groups = {
-  elite: [24, 13, 3],
-  wide: [3, 4, 5, 6, 7, 8, 9],
-  defence: [13, 17, 22, 5],
-  aggression: [18, 19, 16, 3],
-  support: [15, 21, 13, 4],
+  elite: [24, 10, 4],
+  wide: [3, 4, 5, 6, 7, 8, 12],
+  defence: [13, 17, 22, 12],
+  aggression: [18, 14, 9, 3],
+  support: [15, 21, 20, 4],
 };
 for (const [i, [name, ids]] of Object.entries(groups).entries())
   for (const [other, opponents] of Object.entries(groups).slice(i + 1))
@@ -132,7 +132,7 @@ for (let seed = 0; seed < 100; seed++) {
   function full(pool: Unit[], leader: typeof a) {
     const line = build(pool, leader);
     // Each 14-card pool contains at least six non-elites. Enumerate if the scoring bot underspent.
-    const budget = 10 * Math.floor((100 - leader.points) / 10);
+    const budget = 100 - leader.points;
     if (line.reduce((n, c) => n + c.points, 0) === budget) return line;
     function find(i: number, left: number, chosen: Unit[]): Unit[] | undefined {
       if (!left && chosen.length >= 3) return chosen;
@@ -142,10 +142,18 @@ for (let seed = 0; seed < 100; seed++) {
         if (result) return result;
       }
     }
-    return find(0, budget, []) ?? line;
+    for (
+      let target = budget;
+      target > line.reduce((n, c) => n + c.points, 0);
+      target--
+    ) {
+      const result = find(0, target, []);
+      if (result) return result;
+    }
+    return line;
   }
   const x = full(deck.slice(0, 14), a),
-    y = full(deck.slice(14), b);
+    y = full(deck.slice(14, 28), b);
   for (const first of [0, 1] as const) {
     let m = battle(side(a, x), side(b, y), first);
     while (!m.result) {

@@ -1,5 +1,6 @@
 import {
   units,
+  prices,
   commanders,
   type Commander,
   type Unit,
@@ -7,8 +8,8 @@ import {
 } from "../game-content/index.ts";
 export const next = (seed: number) =>
   (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-export function shuffle(seed: number, rng = next) {
-  const deck = units.slice();
+export function shuffle(seed: number, rng = next, supply = units) {
+  const deck = supply.slice();
   for (let n = deck.length; n > 1; n--) {
     do {
       seed = rng(seed);
@@ -48,13 +49,15 @@ export const personalities = [
   { name: "Kiln loyalist", faction: "Kiln" },
   { name: "Zenith loyalist", faction: "Zenith" },
   { name: "Hush loyalist", faction: "Hush" },
-  { name: "Elite specialist", points: 40 },
-  { name: "Swarm specialist", points: 10 },
-  { name: "Midweight specialist", points: 20 },
+  { name: "Elite specialist", range: [33, 43] },
+  { name: "Swarm specialist", range: [8, 12] },
+  { name: "Midweight specialist", range: [15, 25] },
 ] as const;
 export type Personality = (typeof personalities)[number];
 export function prefers(p: Personality, c: Unit) {
-  return "faction" in p ? c.faction === p.faction : c.points === p.points;
+  return "faction" in p
+    ? c.faction === p.faction
+    : c.points >= p.range[0] && c.points <= p.range[1];
 }
 export function assignPersonalities(seed: number) {
   const available: Personality[] = [...personalities];
@@ -63,20 +66,30 @@ export function assignPersonalities(seed: number) {
     return available.splice(index, 1)[0];
   });
 }
-export function pick(pack: Unit[], pool: Unit[], profile?: Personality) {
-  // Only one elite can fit alongside two other starters. Look for support
-  // once the bot has a choice of elites.
-  const elite = profile && "points" in profile && profile.points === 40;
-  const bias = elite
-    ? pool.filter((c) => c.points === 40).length >= 2
-      ? 3
-      : 11
-    : 8;
-
+export function pick(
+  pack: Unit[],
+  pool: Unit[],
+  profile?: Personality,
+  leader?: Commander,
+) {
+  const elite = profile && "range" in profile && profile.range[0] === 33;
+  const existing = elite
+    ? pool.filter((c) => prefers(profile, c)).map((c) => c.points)
+    : [];
+  const budget = 100 - (leader?.points ?? 0);
+  // A second elite needs room for at least one other starter.
+  function preference(c: Unit) {
+    if (!profile || !prefers(profile, c)) return 0;
+    if (!elite) return 8;
+    if (!existing.length) return 11;
+    const fits = Math.min(...existing) + c.points + prices[0] <= budget;
+    if (existing.length === 1) return fits ? 11 : 6;
+    return fits && Math.max(...existing) > c.points ? 7 : 3;
+  }
   const score = (c: Unit) =>
     (value(c) + (pool.some((u) => u.special === c.special) ? 0 : 20)) /
       c.points +
-    (profile && prefers(profile, c) ? bias : 0);
+    preference(c);
   return pack
     .slice()
     .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
@@ -125,9 +138,9 @@ function randomIndex(seed: number, index: number, count: number) {
   while (x >= Math.floor(2 ** 32 / count) * count) x = next(x);
   return x % count;
 }
-export function deal(seed: number) {
+export function deal(seed: number, supply = units) {
   return Array.from({ length: seatCount * 2 }, (_, i) =>
-    shuffle(stream(seed, i))
+    shuffle(stream(seed, i), next, supply)
       .slice(0, packSize)
       .map((c) => ({ ...c, id: c.id + "-" + i })),
   );

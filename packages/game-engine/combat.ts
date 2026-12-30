@@ -6,6 +6,7 @@ import {
   type Effect,
 } from "../game-content/index.ts";
 export const defaults = {
+  opening: 2,
   start: 3,
   limit: 40,
   boost: 2,
@@ -99,6 +100,7 @@ export function battle(
 ): Battle {
   if (
     [
+      rules.opening,
       rules.start,
       rules.limit,
       rules.boost,
@@ -106,6 +108,7 @@ export function battle(
       ...Object.values(rules.cost),
     ].some((v) => !Number.isInteger(v) || v < 0) ||
     !rules.limit ||
+    !rules.opening ||
     !rules.start ||
     !rules.cost.swap ||
     !rules.cost.rotate ||
@@ -118,7 +121,7 @@ export function battle(
     sides: [a, b],
     active: first,
     turn: 1,
-    cp: rules.start,
+    cp: rules.opening,
     rules,
     result: "",
     events: [
@@ -126,7 +129,7 @@ export function battle(
         seat: first,
         type: "start",
         turn: 1,
-        amount: rules.start,
+        amount: rules.opening,
         text: "Turn begins",
       },
     ],

@@ -1,6 +1,6 @@
 # Command Point Combat
 
-A seeded initiative draw selects the first side. Each individual turn begins with 3 CP. Ready that side's living units including reserves, refresh discounts and expire that side's shields and reductions. Fill as many vacant lanes as possible from the bench at no charge. Choose the lane if short of reserves. Reinforcements may act immediately.
+A seeded initiative draw selects the first side. The first player begins with 2 CP on turn one. Every subsequent turn starts with 3 CP, including the second player’s first turn. Ready that side's living units including reserves, refresh discounts and expire that side's shields and reductions. Fill as many vacant lanes as possible from the bench at no charge. Choose the lane if short of reserves. Reinforcements may act immediately.
 
 | Action | CP | Effect |
 |---|---:|---|

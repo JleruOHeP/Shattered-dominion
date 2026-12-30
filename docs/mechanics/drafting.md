@@ -8,7 +8,7 @@ Before seeing packs, choose one persistent commander. Each side chooses independ
 | Calder Rhys · Rift Architect | 25 | Activate once per battle for two extra CP |
 | Sela Nyx · Frontier Captain | 15 | First voluntary rotation each turn costs zero |
 
-The pod contains you and three AI players. Each opens one pack per wave for two waves, eight packs in total. Each pack independently samples six different regular units from all 28 definitions. Copies from other packs can repeat and are individually owned.
+The pod contains you and three AI players. Each opens one pack per wave for two waves, eight packs in total. Each pack independently samples six different regular units from all 37 definitions. Copies from other packs can repeat and are individually owned.
 
 Each seat takes one card simultaneously, then passes the remainder clockwise in wave one and counterclockwise in wave two. Your starting pack returns with two cards after four picks. The sixth pick is the last card. Each participant finishes with 12 units. Mark up to eight for the builder.
 
@@ -23,8 +23,8 @@ Each seed assigns three different profiles to the AI seats. They stay fixed thro
 | Kiln loyalist | Kiln |
 | Zenith loyalist | Zenith |
 | Hush loyalist | Hush |
-| Elite specialist | 40 points |
-| Swarm specialist | 10 points |
-| Midweight specialist | 20 points |
+| Elite specialist | 33–43 points |
+| Swarm specialist | 8–12 points |
+| Midweight specialist | 15–25 points |
 
-Preferences increase the value of matching picks and squad members. Each bot still scores affordability, combat stats and ability variety. After drafting two elite candidates the elite specialist reduces its preference to find supporting units, since at most one elite fits in a legal squad. All profiles share the same commander selection, opponent odds and tactical combat policy.
+Preferences increase the value of matching picks and squad members. Each bot still scores affordability, combat stats and ability variety. The elite specialist gives its strongest preference to a second elite when the pair leaves room for an 8-point starter after commander cost. Later picks favour cheaper alternatives and supporting units. All profiles share the same commander selection, opponent odds and tactical combat policy.

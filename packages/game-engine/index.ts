@@ -1,5 +1,6 @@
 import {
   commanders,
+  units,
   type Unit,
   type Commander,
 } from "../game-content/index.ts";
@@ -25,7 +26,7 @@ import {
 } from "./combat.ts";
 import { replay as legacy } from "../legacy/replay.ts";
 export * from "./draft.ts";
-export const version = "rules6/cards2/lcg1";
+export const version = "rules8/cards4/lcg1";
 export type Action =
   | { warlord: string; bot?: string; bots?: string[] }
   | { pick: string; bot?: string; bots?: string[] }
@@ -105,7 +106,7 @@ function transition(s: State, a: Action, reading: boolean): State {
     const chosen = s.others.map((pack, i) => {
       const choice = reading
         ? pack.find((c) => c.id === (a.bots?.[i] ?? a.bot))
-        : pick(pack, s.pools[i], s.profiles[i]);
+        : pick(pack, s.pools[i], s.profiles[i], s.leaders[i]);
       if (!choice) throw Error("Unavailable bot pick");
       return choice;
     });
@@ -211,16 +212,40 @@ export function record(s: State) {
 }
 export function replay(log: ReturnType<typeof record>) {
   const old = log.version === "rules4/cards2/lcg1";
-  if (!old && log.version !== "rules5/cards2/lcg1" && log.version !== version)
+  const v7 = log.version === "rules7/cards3/lcg1";
+  const v6 = log.version === "rules6/cards2/lcg1";
+  if (
+    !old &&
+    !v6 &&
+    !v7 &&
+    log.version !== "rules5/cards2/lcg1" &&
+    log.version !== version
+  )
     return legacy(log as unknown as Parameters<typeof legacy>[0]);
   const initial = start(log.seed, log.free, log.rules);
   if (log.version !== version) {
-    initial.profiles = [];
+    if (!v6 && !v7) initial.profiles = [];
     initial.version = log.version;
-  }
-  if (old) {
-    const deck = shuffle(log.seed);
-    initial.packs = [0, 7, 14, 21].map((i) => deck.slice(i, i + 7));
+    initial.rules = { ...initial.rules, opening: initial.rules.start };
+    // Restore the supply before shuffling so historical deals keep their IDs.
+    const supply = units
+      .slice(0, 28)
+      .map((c, i) => ({
+        ...c,
+        points: v7
+          ? i >= 20
+            ? c.points - 3
+            : c.points
+          : i < 10
+            ? 10
+            : i < 20
+              ? 20
+              : 40,
+      }));
+    if (old) {
+      const deck = shuffle(log.seed, next, supply);
+      initial.packs = [0, 7, 14, 21].map((i) => deck.slice(i, i + 7));
+    } else initial.packs = deal(log.seed, supply);
   }
   const state = log.commands.reduce((s, a) => transition(s, a, true), initial);
   return { ...state, history: state.fight?.events ?? [] };

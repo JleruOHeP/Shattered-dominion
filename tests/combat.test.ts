@@ -24,6 +24,8 @@ function setup(leader = marshal) {
   return battle(
     side(leader, [runner, sniper, scout, hound]),
     side(rift, [guard, medic, assassin, hound]),
+    0,
+    { ...defaults, opening: 3 },
   );
 }
 function doIt(b: Battle, kind: Kind, from = -1, to = -1) {
@@ -57,6 +59,7 @@ test("boost once, no overspending and custom costs", () => {
   const custom = battle(...setup().sides, 0, {
     ...defaults,
     start: 5,
+    opening: 5,
     cost: { ...defaults.cost, attack: 2 },
   });
   expect(doIt(custom, "attack", 0, 0).cp).toBe(3);
@@ -95,7 +98,7 @@ test("area snapshots protection, eliminates and requires free fill before action
   b.sides[1].slots[1]!.hp = 30;
   const hit = doIt(b, "special", 0, 1);
   expect(front(hit.sides[1]).map((u) => u?.hp)).toEqual([30, undefined, 50]);
-  const turn = doIt(hit, "end");
+  const turn = hit;
   expect(legal(turn).every((c) => c.kind === "reinforce")).toBe(true);
   expect(() => doIt(turn, "end")).toThrow();
   const filled = doIt(turn, "reinforce", 4, 1);
@@ -108,6 +111,8 @@ test("shield, damage reduction, expiry and capped healing", () => {
   let b = battle(
     side(marshal, [guard, medic, runner]),
     side(rift, [assassin, sniper, runner]),
+    0,
+    { ...defaults, opening: 3 },
   );
   b = doIt(b, "special", 0, 1);
   b = doIt(b, "defend", 1, 1);
@@ -223,3 +228,19 @@ test("blast and assassination resolve with no overkill spill", () => {
     sniper.hp,
   ]);
 });
+
+test.each([0, 1] as const)(
+  "only the opening turn for seat %i starts at two CP",
+  (first) => {
+    const b = battle(...setup().sides, first);
+    expect(b.cp).toBe(2);
+    expect(b.events[0]).toMatchObject({
+      seat: first,
+      amount: 2,
+      type: "start",
+    });
+    const next = doIt(b, "end");
+    expect(next.cp).toBe(3);
+    expect(doIt(next, "end").cp).toBe(3);
+  },
+);

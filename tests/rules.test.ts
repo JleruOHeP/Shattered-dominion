@@ -39,7 +39,7 @@ test("golden shuffle, returning pack and finite supply", () => {
     shuffle(42)
       .slice(0, 7)
       .map((c) => c.id),
-  ).toEqual(["U03", "U09", "U07", "U26", "U05", "U23", "U27"]);
+  ).toEqual(["U29", "U07", "U08", "U10", "U35", "U15", "U16"]);
   let s = step(start(42), { warlord: a.id });
   const pack = s.pack;
   expect(s.packs).toHaveLength(8);
@@ -126,18 +126,22 @@ test("replay dispatch preserves saved rules versions", () => {
       version: "rules" + n + "/cards1/lcg1",
       commands: n === 1 ? [{ pick: "U00" }] : [{ warlord: "U00" }],
     };
-    expect(replay(log).pack.map((c) => c.id)).toEqual(
-      shuffle(42)
-        .slice(0, 7)
-        .map((c) => c.id),
-    );
+    expect(replay(log).pack.map((c) => c.id)).toEqual([
+      "U03",
+      "U09",
+      "U07",
+      "U26",
+      "U05",
+      "U23",
+      "U27",
+    ]);
   }
 });
 
 test("drafted copies are distinct, charged separately and independently deployed", () => {
   let s = step(start(7), { warlord: a.id });
   while (s.pack.length) s = step(s, { pick: s.pack[0].id });
-  const [one, two] = s.pool.filter((c) => c.name === "Sun Needle");
+  const [one, two] = s.pool.filter((c) => c.name === "Dune Jackal");
   const three = s.pool[0];
   expect(one.name).toBe(two.name);
   expect(one.id).not.toBe(two.id);
@@ -165,7 +169,7 @@ test("rules 4 replays use two seats and original card ids", () => {
     version: "rules4/cards2/lcg1",
     commands: [
       { warlord: a.id, bot: b.id },
-      { pick: "U03", bot: shuffle(42)[7].id },
+      { pick: "U03", bot: "U13" },
     ],
   });
   expect(replayed.pool[0].id).toBe("U03");
@@ -183,7 +187,7 @@ test("three seeded personalities stay private during the draft and the matched o
       expect(view(s)).not.toHaveProperty("profiles");
       expect(view(s).profile).toBeUndefined();
       const expected = s.others.map((pack, i) =>
-        pick(pack, s.pools[i], profiles[i]),
+        pick(pack, s.pools[i], profiles[i], s.leaders[i]),
       );
       s = step(s, { pick: s.pack[0].id });
       expect(s.pools.map((pool) => pool.at(-1))).toEqual(expected);
@@ -219,9 +223,55 @@ test("rules 5 replays keep recorded neutral bot picks", () => {
     version: "rules5/cards2/lcg1",
     commands: [
       ...s.commands,
-      { pick: s.pack[0].id, bots: s.others.map((pack) => pick(pack, []).id) },
+      { pick: "U17-0", bots: ["U07-1", "U12-2", "U03-3"] },
     ],
   };
   const old = replay(log);
   expect(old.pack[0].id).toBe("U17-3");
+});
+test("approved price schedule covers all eleven prices and each cost profile", () => {
+  expect(units.map((u) => u.points)).toEqual([
+    10, 12, 10, 12, 8, 10, 10, 15, 12, 8, 20, 25, 18, 18, 22, 25, 18, 25, 15,
+    20, 33, 43, 38, 38, 38, 43, 43, 43, 8, 12, 15, 10, 12, 12, 8, 12, 12,
+  ]);
+  for (const u of units)
+    expect(personalities.slice(3).filter((p) => prefers(p, u))).toEqual([
+      personalities[u.points <= 12 ? 4 : u.points <= 25 ? 5 : 3],
+    ]);
+  expect(commanders.map((c) => c.points)).toEqual([30, 25, 15]);
+});
+test("Captain can field two elites and a cheap starter", () => {
+  const team = [units[20], units[22], units[0]];
+  expect(error(units, c, team)).toBe("");
+  expect(error(units, a, team)).toBeTruthy();
+  expect(build(team, c, personalities[3])).toHaveLength(3);
+  expect(error(units, b, [units[20], units[22], units[1]])).toBeTruthy();
+});
+test("rules 6 replay uses the original 10/20/40 costs on every copy", () => {
+  const log = { ...record(start(22)), version: "rules6/cards2/lcg1" };
+  const historical = replay(log);
+  if (!("packs" in historical)) throw Error("wrong replay version");
+  expect(new Set(historical.packs.flat().map((c) => c.points))).toEqual(
+    new Set([10, 20, 40]),
+  );
+  expect(historical.profiles).toEqual(assignPersonalities(22));
+});
+test("elite drafter weighs the commander cost before prioritising another elite", () => {
+  const pool = [units[20]];
+  const pack = [units[22], units[4]];
+  expect(pick(pack, pool, personalities[3], a)).toBe(units[4]);
+  expect(pick(pack, pool, personalities[3], c)).toBe(units[22]);
+});
+
+test("expanded roster has three new units per faction and adjusted Coal Imp", () => {
+  expect(units[28]).toMatchObject({
+    name: "Coal Imp",
+    damage: 35,
+    hp: 30,
+    points: 8,
+  });
+  for (const leader of commanders)
+    expect(
+      units.slice(28).filter((u) => u.faction === leader.faction),
+    ).toHaveLength(3);
 });

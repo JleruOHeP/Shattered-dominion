@@ -79,20 +79,20 @@ export type Commander = Base & {
   modifier: "defend" | "rotate" | "boost";
 };
 export type Card = Unit | Commander;
+export const prices = [8, 10, 12, 15, 18, 20, 22, 25, 33, 38, 43] as const;
 export function validate(cards: typeof raw) {
   const regular = cards.filter((c) => !c.commander);
   const valid = (x: unknown) =>
     typeof x === "number" && Number.isInteger(x) && x > 0;
   if (
-    cards.length !== 31 ||
-    new Set(cards.map((c) => c.id)).size !== 31 ||
-    [10, 20, 40].some(
-      (p, i) => regular.filter((c) => c.points === p).length !== [10, 10, 8][i],
-    ) ||
+    cards.length !== 40 ||
+    new Set(cards.map((c) => c.id)).size !== 40 ||
+    regular.some((c) => !prices.some((p) => p === c.points)) ||
+    prices.some((p) => !regular.some((c) => c.points === p)) ||
     ["Kiln", "Zenith", "Hush"].some(
       (f, i) =>
         cards.filter((c) => c.faction === f && c.commander).length !== 1 ||
-        regular.filter((c) => c.faction === f).length !== [10, 9, 9][i],
+        regular.filter((c) => c.faction === f).length !== [13, 12, 12][i],
     ) ||
     cards.some(
       (c) =>

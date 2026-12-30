@@ -55,7 +55,9 @@ for (const width of [360, 1280])
       const profile = await page.locator(".preference b").innerText();
       const choices = free
         ? page.locator(".mark")
-        : page.locator(".mark").filter({ hasText: /· (10|20) pt/ });
+        : page
+            .locator(".mark")
+            .filter({ hasText: /· (8|10|12|15|18|20|22) pt/ });
       for (let i = 0; i < (free ? 8 : 3); i++) {
         await choices.nth(i).click();
         await expect(choices.nth(i)).toHaveAttribute("aria-pressed", "true");

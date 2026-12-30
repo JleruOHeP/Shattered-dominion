@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build apps/web",
     "test": "vitest run tests/*.test.ts",
     "e2e": "playwright test",
-    "simulate": "node --import tsx tests/simulate.ts"
+    "simulate": "node --import tsx tests/simulate.ts",
+    "pricing": "node --import tsx tests/pricing.ts"
   },
   "dependencies": {
     "@playwright/test": "^1.66.1",

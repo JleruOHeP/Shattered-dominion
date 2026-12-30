@@ -1,0 +1,101 @@
+[
+  {
+    "id": "U31",
+    "name": "Coal Imp",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 8,
+    "hp": 30,
+    "damage": 40,
+    "target": "opposing",
+    "special": "Focus"
+  },
+  {
+    "id": "U32",
+    "name": "Furnace Pike",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 12,
+    "hp": 75,
+    "damage": 20,
+    "target": "opposing",
+    "special": "Strike"
+  },
+  {
+    "id": "U33",
+    "name": "Slag Mortar",
+    "faction": "Kiln",
+    "commander": false,
+    "points": 15,
+    "hp": 60,
+    "damage": 30,
+    "target": "opposing",
+    "special": "Blast"
+  },
+  {
+    "id": "U34",
+    "name": "Spark Lancer",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 10,
+    "hp": 40,
+    "damage": 40,
+    "target": "opposing",
+    "special": "Strike"
+  },
+  {
+    "id": "U35",
+    "name": "Dawn Rail",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 12,
+    "hp": 40,
+    "damage": 35,
+    "target": "any enemy",
+    "special": "Focus"
+  },
+  {
+    "id": "U36",
+    "name": "Prism Battery",
+    "faction": "Zenith",
+    "commander": false,
+    "points": 12,
+    "hp": 65,
+    "damage": 20,
+    "target": "opposing",
+    "special": "Blast"
+  },
+  {
+    "id": "U37",
+    "name": "Veil Fang",
+    "faction": "Hush",
+    "commander": false,
+    "points": 8,
+    "hp": 40,
+    "damage": 20,
+    "target": "opposing",
+    "special": "Strike"
+  },
+  {
+    "id": "U38",
+    "name": "Quiet Knife",
+    "faction": "Hush",
+    "commander": false,
+    "points": 12,
+    "hp": 55,
+    "damage": 35,
+    "target": "opposing",
+    "special": "Assassinate"
+  },
+  {
+    "id": "U39",
+    "name": "Night Watch",
+    "faction": "Hush",
+    "commander": false,
+    "points": 12,
+    "hp": 75,
+    "damage": 25,
+    "target": "any enemy",
+    "special": "Suppress"
+  }
+]

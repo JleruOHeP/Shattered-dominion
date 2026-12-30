@@ -62,7 +62,10 @@ function App() {
   const preference = profile && (
     <p className="preference">
       <b>{profile.name}</b> · Prefers{" "}
-      {"points" in profile ? profile.points + "-point" : profile.faction} units
+      {"range" in profile
+        ? profile.range.join("–") + "-point"
+        : profile.faction}{" "}
+      units
     </p>
   );
   const issue = leader ? error(s.pool, leader, s.line, s.free) : "";
@@ -99,10 +102,11 @@ function App() {
             seeded.
           </p>
           <p>
-            Start with 3 CP. Attack (1), special (2) or Defend (1, reduce each
-            hit by 15) exhausts a unit. Swap neighbours or rotate with a reserve
-            for 1 CP even when exhausted. Shields and reductions last until your
-            next turn. Only the strongest reduction applies.
+            The first turn starts with 2 CP. Every later turn starts with 3 CP.
+            Attack (1), special (2) or Defend (1, reduce each hit by 15)
+            exhausts a unit. Swap neighbours or rotate with a reserve for 1 CP
+            even when exhausted. Shields and reductions last until your next
+            turn. Only the strongest reduction applies.
           </p>
           <p>
             Opposing attacks target the nearest enemy across a gap. At zero CP

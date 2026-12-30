@@ -17,7 +17,7 @@ Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL prin
 
 Each pack samples the full unit catalog without duplicates. Different packs may repeat a unit. Each copy you draft costs its own points. Each AI has a different [draft preference](docs/mechanics/drafting.md#ai-personalities). After drafting, one rival is selected at random and its preference is revealed.
 
-Choose three starters in lane order. Each turn, fill vacancies for free, then spend 3 CP on individual actions. Select a unit, action and highlighted target, then confirm. Attack, special or Defend once per unit. Movement preserves exhaustion. Zero CP passes automatically. Win by eliminating all opposing units including reserves. At results, expand **View opponent’s deck** to see the original starters, reserves, commander and costs. Refresh discards the match.
+Choose three starters in lane order. Fill vacancies for free. The opening turn has 2 CP and every subsequent turn has 3 CP. Select a unit, action and highlighted target, then confirm. Attack, special or Defend once per unit. Movement preserves exhaustion. Zero CP passes automatically. Win by eliminating all opposing units including reserves. At results, expand **View opponent’s deck** to see the original starters, reserves, commander and costs. Refresh discards the match.
 
 See [combat rules](docs/mechanics/combat.md), [commander benefits](docs/mechanics/drafting.md) and [simulation evidence](openspec/changes/command-point-combat/evidence.md). Append `?seed=42` for reproducible packs or `?seed=42&research=B` for the uncapped human research condition. Restart always returns to capped play.
 
@@ -48,3 +48,7 @@ assert.deepEqual(match.history,log.history)
 console.log(match.history.at(-1).outcome)
 ' /path/to/dominion.json
 ```
+
+### Unit pricing experiments
+
+Run `npm run --silent pricing` for CSV results from 1,000 seeded pods with reversed initiative. Set `PODS` and `OFFSET` to vary the sample. The playable pool includes all nine additions. See the [balance report](openspec/changes/unit-pricing-v2/balance.md).
