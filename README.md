@@ -15,7 +15,7 @@ Command Point Combat is ready for local playtesting. No license has been selecte
 
 Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Choose a commander, draft 12 regular units with three AI players in two six-card waves and build a 3–8 unit squad. The commander counts towards 100 points and stays off the battlefield.
 
-Each pack samples the full unit catalog without duplicates. Different packs may repeat a unit. Each copy you draft costs its own points. After drafting, one of the three AI players is selected at random for battle.
+Each pack samples the full unit catalog without duplicates. Different packs may repeat a unit. Each copy you draft costs its own points. Each AI has a different [draft preference](docs/mechanics/drafting.md#ai-personalities). After drafting, one rival is selected at random and its preference is revealed.
 
 Choose three starters in lane order. Each turn, fill vacancies for free, then spend 3 CP on individual actions. Select a unit, action and highlighted target, then confirm. Attack, special or Defend once per unit. Movement preserves exhaustion. Zero CP passes automatically. Win by eliminating all opposing units including reserves. At results, expand **View opponent’s deck** to see the original starters, reserves, commander and costs. Refresh discards the match.
 

@@ -2,6 +2,11 @@ import { expect, test } from "vitest";
 import { validate, catalog } from "../packages/game-content";
 import {
   error,
+  build,
+  pick,
+  personalities,
+  prefers,
+  assignPersonalities,
   record,
   replay,
   shuffle,
@@ -132,7 +137,8 @@ test("replay dispatch preserves saved rules versions", () => {
 test("drafted copies are distinct, charged separately and independently deployed", () => {
   let s = step(start(7), { warlord: a.id });
   while (s.pack.length) s = step(s, { pick: s.pack[0].id });
-  const [one, two, three] = s.pool;
+  const [one, two] = s.pool.filter((c) => c.name === "Sun Needle");
+  const three = s.pool[0];
   expect(one.name).toBe(two.name);
   expect(one.id).not.toBe(two.id);
   expect(error(s.pool, a, [one, two, three])).toBe("");
@@ -164,4 +170,58 @@ test("rules 4 replays use two seats and original card ids", () => {
   });
   expect(replayed.pool[0].id).toBe("U03");
   expect(replayed.pack).toHaveLength(6);
+});
+
+test("three seeded personalities stay private during the draft and the matched one is revealed", () => {
+  const seen = new Set();
+  for (let seed = 0; seed < 30; seed++) {
+    let s = step(start(seed), { warlord: a.id });
+    const profiles = assignPersonalities(seed);
+    expect(new Set(profiles).size).toBe(3);
+    profiles.forEach((p) => seen.add(p));
+    while (s.pack.length) {
+      expect(view(s)).not.toHaveProperty("profiles");
+      expect(view(s).profile).toBeUndefined();
+      const expected = s.others.map((pack, i) =>
+        pick(pack, s.pools[i], profiles[i]),
+      );
+      s = step(s, { pick: s.pack[0].id });
+      expect(s.pools.map((pool) => pool.at(-1))).toEqual(expected);
+    }
+    expect(view(s).profile).toEqual(profiles[s.opponent]);
+    expect(record(s).profiles).toEqual(profiles.map((p) => p.name));
+    expect(replay(record(s))).toMatchObject(s);
+  }
+  expect(seen.size).toBe(6);
+});
+test.each(personalities)(
+  "prefers $name in picks and legal squads",
+  (profile) => {
+    const match = units.filter((c) => prefers(profile, c));
+    const others = units.filter((c) => !prefers(profile, c));
+    const preferred = match[0];
+    const alternative =
+      others.find((c) => c.points === preferred.points) ??
+      others.find((c) => c.points === 20) ??
+      others[0];
+    expect(pick([alternative, preferred], [], profile)).toBe(preferred);
+    expect(pick(others, [], profile)).toBe(pick(others, []));
+    const pool = [...match.slice(0, 4), ...others.slice(0, 8)];
+    const squad = build(pool, a, profile);
+    expect(error(pool, a, squad)).toEqual("");
+    expect(squad.some((c) => prefers(profile, c))).toBe(true);
+  },
+);
+test("rules 5 replays keep recorded neutral bot picks", () => {
+  const s = step(start(7), { warlord: a.id });
+  const log = {
+    ...record(s),
+    version: "rules5/cards2/lcg1",
+    commands: [
+      ...s.commands,
+      { pick: s.pack[0].id, bots: s.others.map((pack) => pick(pack, []).id) },
+    ],
+  };
+  const old = replay(log);
+  expect(old.pack[0].id).toBe("U17-3");
 });

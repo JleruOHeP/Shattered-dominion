@@ -41,6 +41,7 @@ for (const width of [360, 1280])
       await page.locator(".leaderHint summary").hover();
       await expect(page.locator(".leaderHint div")).toBeVisible();
       // Move away from the expandable hint before locating cards.
+      await expect(page.locator(".preference")).toHaveCount(0);
       await page.mouse.move(0, 0);
       for (let i = 0; i < 12; i++) {
         await expect(
@@ -51,6 +52,7 @@ for (const width of [360, 1280])
       }
       await expect(page.locator(".primary")).toBeDisabled();
       await check();
+      const profile = await page.locator(".preference b").innerText();
       const choices = free
         ? page.locator(".mark")
         : page.locator(".mark").filter({ hasText: /· (10|20) pt/ });
@@ -118,6 +120,10 @@ for (const width of [360, 1280])
       expect(played.history).toEqual(log.history);
       if (!("botLine" in played)) throw Error("Unexpected replay");
       await page.getByText(/View opponent’s deck/).click();
+      expect(log.profiles[log.opponent]).toBe(profile);
+      await expect(page.locator(".opponentDeck .preference b")).toHaveText(
+        profile,
+      );
       const deck = page.locator(".deckUnit");
       await expect(deck).toHaveCount(played.botLine.length);
       for (const [i, c] of played.botLine.entries()) {

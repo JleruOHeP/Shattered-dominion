@@ -58,11 +58,18 @@ function App() {
     }
   }, [s, previous]);
   const leader = s.warlord;
+  const profile = s.profiles[s.opponent];
+  const preference = profile && (
+    <p className="preference">
+      <b>{profile.name}</b> · Prefers{" "}
+      {"points" in profile ? profile.points + "-point" : profile.faction} units
+    </p>
+  );
   const issue = leader ? error(s.pool, leader, s.line, s.free) : "";
   const stranded =
     building &&
     ((!s.free && !build(s.pool, leader!).length) ||
-      !build(s.rival, s.botWarlord!).length);
+      !build(s.rival, s.botWarlord!, profile).length);
   const total = cost(s.line) + (leader?.points ?? 0);
   function toggle(c: Unit) {
     const line = s.line.includes(c)
@@ -83,7 +90,8 @@ function App() {
             one unit and pass the rest. Passing reverses for the second wave. A
             pack never contains two copies of the same unit. You can draft
             multiple copies from different packs. After 12 picks you face one
-            randomly selected rival.
+            randomly selected rival. Each rival favours a different faction or
+            unit cost.
           </p>
           <p>
             Choose 3–8 units plus your commander for 100 points. Place three
@@ -181,6 +189,7 @@ function App() {
                   (s.opponent + 1) +
                   " of 3. Choose 3–8 units. Each copy costs points."}
             </p>
+            {building && preference}
             <div className="budget">
               <b>{s.line.length} / 8 units</b>
               <b>
@@ -309,6 +318,7 @@ function App() {
                 View opponent’s deck · AI {s.opponent + 1} ·{" "}
                 {cost(s.botLine) + s.botWarlord!.points} / 100 pts
               </summary>
+              {preference}
               <div className="row">
                 <span>Commander · {s.botWarlord!.title}</span>
                 <b>{s.botWarlord!.points} pt</b>

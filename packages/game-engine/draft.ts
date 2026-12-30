@@ -44,15 +44,47 @@ function value(c: Unit) {
     c.hp + 2 * c.damage + (c.target === "any enemy" ? 12 : 0) + (c.guard ?? 0)
   );
 }
-export function pick(pack: Unit[], pool: Unit[]) {
+export const personalities = [
+  { name: "Kiln loyalist", faction: "Kiln" },
+  { name: "Zenith loyalist", faction: "Zenith" },
+  { name: "Hush loyalist", faction: "Hush" },
+  { name: "Elite specialist", points: 40 },
+  { name: "Swarm specialist", points: 10 },
+  { name: "Midweight specialist", points: 20 },
+] as const;
+export type Personality = (typeof personalities)[number];
+export function prefers(p: Personality, c: Unit) {
+  return "faction" in p ? c.faction === p.faction : c.points === p.points;
+}
+export function assignPersonalities(seed: number) {
+  const available: Personality[] = [...personalities];
+  return Array.from({ length: seatCount - 1 }, (_, i) => {
+    const index = randomIndex(seed, seatCount * 3 + i, available.length);
+    return available.splice(index, 1)[0];
+  });
+}
+export function pick(pack: Unit[], pool: Unit[], profile?: Personality) {
+  // Only one elite can fit alongside two other starters. Look for support
+  // once the bot has a choice of elites.
+  const elite = profile && "points" in profile && profile.points === 40;
+  const bias = elite
+    ? pool.filter((c) => c.points === 40).length >= 2
+      ? 3
+      : 11
+    : 8;
+
   const score = (c: Unit) =>
     (value(c) + (pool.some((u) => u.special === c.special) ? 0 : 20)) /
-    c.points;
+      c.points +
+    (profile && prefers(profile, c) ? bias : 0);
   return pack
     .slice()
     .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
 }
-export function build(pool: Unit[], leader: Commander) {
+export function build(pool: Unit[], leader: Commander, profile?: Personality) {
+  const values = pool.map(
+    (c) => value(c) + (profile && prefers(profile, c) ? 5 * c.points : 0),
+  );
   let best: Unit[] = [],
     score = -1;
   const line: Unit[] = [];
@@ -67,7 +99,7 @@ export function build(pool: Unit[], leader: Commander) {
       if (c.points > left) continue;
       const bonus = line.some((u) => u.special === c.special) ? 0 : 20;
       line.push(c);
-      visit(j + 1, left - c.points, total + value(c) + bonus);
+      visit(j + 1, left - c.points, total + values[j] + bonus);
       line.pop();
     }
   }
@@ -86,9 +118,12 @@ function stream(seed: number, index: number) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 export function randomSeat(seed: number, index: number) {
+  return randomIndex(seed, index, 3);
+}
+function randomIndex(seed: number, index: number, count: number) {
   let x = stream(seed, index);
-  while (x === 0xffffffff) x = next(x);
-  return x % 3;
+  while (x >= Math.floor(2 ** 32 / count) * count) x = next(x);
+  return x % count;
 }
 export function deal(seed: number) {
   return Array.from({ length: seatCount * 2 }, (_, i) =>

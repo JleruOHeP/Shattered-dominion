@@ -59,7 +59,10 @@ for (let i = 0; i < 1000; i++) {
   );
   assert.equal(s.rival, s.pools[s.opponent]);
   s.pools.forEach((pool, j) =>
-    assert.equal(error(pool, s.leaders[j], build(pool, s.leaders[j])), ""),
+    assert.equal(
+      error(pool, s.leaders[j], build(pool, s.leaders[j], s.profiles[j])),
+      "",
+    ),
   );
   for (const c of commanders)
     assert.equal(error(s.pool, c, build(s.pool, c)), "");
@@ -83,6 +86,7 @@ for (let i = 0; i < 1000; i++) {
   }
   const b = s.fight!;
   assert.deepEqual(replay(record(s)).history, b.events);
+  report(s.profiles[s.opponent].name, b, 1);
   report("draft first", b, first);
   report("draft second", b, first === 0 ? 1 : 0);
   if (i < 50 && b.result === "Turn limit") console.log("Draft timeout seed", i);

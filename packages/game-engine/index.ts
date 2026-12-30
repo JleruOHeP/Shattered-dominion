@@ -4,6 +4,7 @@ import {
   type Commander,
 } from "../game-content/index.ts";
 import {
+  assignPersonalities,
   deal,
   randomSeat,
   seatCount,
@@ -24,7 +25,7 @@ import {
 } from "./combat.ts";
 import { replay as legacy } from "../legacy/replay.ts";
 export * from "./draft.ts";
-export const version = "rules5/cards2/lcg1";
+export const version = "rules6/cards2/lcg1";
 export type Action =
   | { warlord: string; bot?: string; bots?: string[] }
   | { pick: string; bot?: string; bots?: string[] }
@@ -40,6 +41,7 @@ export function start(seed: number, free = false, rules = defaults) {
     rules,
     phase: "warlord" as
       "warlord" | "draft" | "build" | "deploy" | "battle" | "result",
+    profiles: assignPersonalities(seed),
     packs: deal(seed),
     leaders: [] as Commander[],
     pools: [] as Unit[][],
@@ -103,7 +105,7 @@ function transition(s: State, a: Action, reading: boolean): State {
     const chosen = s.others.map((pack, i) => {
       const choice = reading
         ? pack.find((c) => c.id === (a.bots?.[i] ?? a.bot))
-        : pick(pack, s.pools[i]);
+        : pick(pack, s.pools[i], s.profiles[i]);
       if (!choice) throw Error("Unavailable bot pick");
       return choice;
     });
@@ -146,7 +148,7 @@ function transition(s: State, a: Action, reading: boolean): State {
     if (issue) throw Error(issue);
     const botLine = reading
       ? resolve(s.rival, a.bot!)
-      : build(s.rival, s.botWarlord!);
+      : build(s.rival, s.botWarlord!, s.profiles[s.opponent]);
     if (error(s.rival, s.botWarlord!, botLine)) throw Error("Invalid AI squad");
     save({ confirm: true, bot: botLine.map((c) => c.id) });
     return { ...base, phase: "deploy", botLine };
@@ -175,6 +177,7 @@ function transition(s: State, a: Action, reading: boolean): State {
   throw Error("Invalid command");
 }
 export function view({
+  profiles,
   packs,
   pools,
   leaders,
@@ -187,7 +190,7 @@ export function view({
   fight,
   ...visible
 }: State) {
-  return visible;
+  return { ...visible, profile: profiles[opponent] };
 }
 export function record(s: State) {
   const { version, seed, free, rules, commands } = s;
@@ -198,6 +201,7 @@ export function record(s: State) {
     rules,
     commands,
     opponent: s.opponent,
+    profiles: s.profiles.map((p) => p.name),
     instances: [
       [s.warlord, ...s.pool],
       ...s.pools.map((pool, i) => [s.leaders[i], ...pool]),
@@ -207,9 +211,13 @@ export function record(s: State) {
 }
 export function replay(log: ReturnType<typeof record>) {
   const old = log.version === "rules4/cards2/lcg1";
-  if (!old && log.version !== version)
+  if (!old && log.version !== "rules5/cards2/lcg1" && log.version !== version)
     return legacy(log as unknown as Parameters<typeof legacy>[0]);
   const initial = start(log.seed, log.free, log.rules);
+  if (log.version !== version) {
+    initial.profiles = [];
+    initial.version = log.version;
+  }
   if (old) {
     const deck = shuffle(log.seed);
     initial.packs = [0, 7, 14, 21].map((i) => deck.slice(i, i + 7));
