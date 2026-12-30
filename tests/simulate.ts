@@ -53,7 +53,14 @@ for (let i = 0; i < 1000; i++) {
   const leader = commanders[i % 3];
   let s = step(start(i), { warlord: leader.id });
   while (s.pack.length) s = step(s, { pick: pick(s.pack, s.pool).id });
-  assert.equal(new Set([...s.pool, ...s.rival]).size, 28);
+  assert.equal(
+    new Set([...s.pool, ...s.pools.flat()].map((c) => c.id)).size,
+    48,
+  );
+  assert.equal(s.rival, s.pools[s.opponent]);
+  s.pools.forEach((pool, j) =>
+    assert.equal(error(pool, s.leaders[j], build(pool, s.leaders[j])), ""),
+  );
   for (const c of commanders)
     assert.equal(error(s.pool, c, build(s.pool, c)), "");
   const line = build(s.pool, leader).map((c) => c.id);

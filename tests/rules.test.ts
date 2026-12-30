@@ -37,16 +37,30 @@ test("golden shuffle, returning pack and finite supply", () => {
   ).toEqual(["U03", "U09", "U07", "U26", "U05", "U23", "U27"]);
   let s = step(start(42), { warlord: a.id });
   const pack = s.pack;
-  expect(step(s, { pick: pack[0].id }).rival).toEqual(
-    step(s, { pick: pack[1].id }).rival,
+  expect(s.packs).toHaveLength(8);
+  for (const p of s.packs) {
+    expect(p).toHaveLength(6);
+    expect(new Set(p.map((c) => c.name)).size).toBe(6);
+  }
+  expect(step(s, { pick: pack[0].id }).pools).toEqual(
+    step(s, { pick: pack[1].id }).pools,
   );
-  for (let i = 0; i < 2; i++) s = step(s, { pick: s.pack[0].id });
-  expect(s.pack).toEqual(pack.filter((c) => c !== pack[0] && c !== s.rival[1]));
-  while (s.pack.length) s = step(s, { pick: s.pack[0].id });
-  expect(
-    new Set([...s.pool, ...s.rival].filter((c) => !c.commander)).size,
-  ).toBe(28);
-  expect(new Set(record(s).instances.flat()).size).toBe(30);
+  for (let i = 0; i < 12; i++) {
+    expect(s.opponent).toBe(-1);
+    expect(s.pack.length).toBe(6 - (i % 6));
+    const origin = [0, 3, 2, 1, 0, 3, 4, 5, 6, 7, 4, 5][i];
+    expect(s.pack.every((c) => s.packs[origin].includes(c))).toBe(true);
+    s = step(s, { pick: s.pack[0].id });
+  }
+  expect(s.phase).toBe("build");
+  expect(s.pools).toHaveLength(3);
+  expect(s.pools.every((p) => p.length === 12)).toBe(true);
+  expect(s.rival).toBe(s.pools[s.opponent]);
+  expect(s.botWarlord).toBe(s.leaders[s.opponent]);
+  expect(new Set([...s.pool, ...s.pools.flat()].map((c) => c.id)).size).toBe(
+    48,
+  );
+  expect(new Set(record(s).instances.flat()).size).toBe(52);
   expect(replay(record(s))).toMatchObject(s);
 });
 test("ownership, limits, mixed factions, research and commander budget", () => {
@@ -66,8 +80,11 @@ test("draft locks warlord, hides opponent and rejects invalid actions atomically
   expect(() => step(s, { confirm: true })).toThrow();
   expect(s).toEqual(copy);
   for (const key of [
-    "deck",
-    "other",
+    "packs",
+    "others",
+    "pools",
+    "leaders",
+    "opponent",
     "commands",
     "botLine",
     "rival",
@@ -110,4 +127,41 @@ test("replay dispatch preserves saved rules versions", () => {
         .map((c) => c.id),
     );
   }
+});
+
+test("drafted copies are distinct, charged separately and independently deployed", () => {
+  let s = step(start(7), { warlord: a.id });
+  while (s.pack.length) s = step(s, { pick: s.pack[0].id });
+  const [one, two, three] = s.pool;
+  expect(one.name).toBe(two.name);
+  expect(one.id).not.toBe(two.id);
+  expect(error(s.pool, a, [one, two, three])).toBe("");
+  expect(error(s.pool, a, [one, one, three])).toBeTruthy();
+  const ids = [one.id, two.id, three.id];
+  s = step(step(step(s, { line: ids }), { confirm: true }), { deploy: ids });
+  expect(s.botLine.every((u) => s.rival.includes(u))).toBe(true);
+  expect(s.fight!.sides[0].slots[0]).not.toBe(s.fight!.sides[0].slots[1]);
+  expect(replay(record(s))).toMatchObject(s);
+});
+test("all three seats can be matched", () => {
+  const seats = new Set();
+  for (let i = 0; i < 30; i++) {
+    let s = step(start(i), { warlord: a.id });
+    while (s.pack.length) s = step(s, { pick: s.pack[0].id });
+    seats.add(s.opponent);
+  }
+  expect(seats).toEqual(new Set([0, 1, 2]));
+});
+test("rules 4 replays use two seats and original card ids", () => {
+  const s = start(42);
+  const replayed = replay({
+    ...record(s),
+    version: "rules4/cards2/lcg1",
+    commands: [
+      { warlord: a.id, bot: b.id },
+      { pick: "U03", bot: shuffle(42)[7].id },
+    ],
+  });
+  expect(replayed.pool[0].id).toBe("U03");
+  expect(replayed.pack).toHaveLength(6);
 });

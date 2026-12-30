@@ -29,7 +29,12 @@ export function error(
   if (line.length < 3 || line.length > 8) return "Select 3–8 units";
   if (new Set(line.map((c) => c.id)).size !== line.length)
     return "Duplicate unit";
-  if (line.some((c) => !pool.includes(c) || !units.includes(c)))
+  if (
+    line.some(
+      (c) =>
+        !pool.includes(c) || !units.some((u) => u.id === c.id.split("-")[0]),
+    )
+  )
     return "Unit outside pool";
   if (!free && cost(line) + leader.points > 100) return "Over 100 points";
   return "";
@@ -68,4 +73,27 @@ export function build(pool: Unit[], leader: Commander) {
   }
   visit(0, 100 - leader.points, 0);
   return best.sort((a, b) => value(b) - value(a));
+}
+
+export const packSize = 6,
+  seatCount = 4,
+  picksPerSeat = packSize * 2;
+// Separate deterministic streams for each pack, commander and matchup.
+function stream(seed: number, index: number) {
+  let x = (seed + Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+export function randomSeat(seed: number, index: number) {
+  let x = stream(seed, index);
+  while (x === 0xffffffff) x = next(x);
+  return x % 3;
+}
+export function deal(seed: number) {
+  return Array.from({ length: seatCount * 2 }, (_, i) =>
+    shuffle(stream(seed, i))
+      .slice(0, packSize)
+      .map((c) => ({ ...c, id: c.id + "-" + i })),
+  );
 }

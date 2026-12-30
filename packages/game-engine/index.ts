@@ -3,7 +3,16 @@ import {
   type Unit,
   type Commander,
 } from "../game-content/index.ts";
-import { shuffle, next, build, pick, error } from "./draft.ts";
+import {
+  deal,
+  randomSeat,
+  seatCount,
+  shuffle,
+  next,
+  build,
+  pick,
+  error,
+} from "./draft.ts";
 import {
   act,
   battle,
@@ -15,10 +24,10 @@ import {
 } from "./combat.ts";
 import { replay as legacy } from "../legacy/replay.ts";
 export * from "./draft.ts";
-export const version = "rules4/cards2/lcg1";
+export const version = "rules5/cards2/lcg1";
 export type Action =
-  | { warlord: string; bot?: string }
-  | { pick: string; bot?: string }
+  | { warlord: string; bot?: string; bots?: string[] }
+  | { pick: string; bot?: string; bots?: string[] }
   | { line: string[] }
   | { confirm: true; bot?: string[] }
   | { deploy: string[] }
@@ -31,9 +40,12 @@ export function start(seed: number, free = false, rules = defaults) {
     rules,
     phase: "warlord" as
       "warlord" | "draft" | "build" | "deploy" | "battle" | "result",
-    deck: shuffle(seed),
+    packs: deal(seed),
+    leaders: [] as Commander[],
+    pools: [] as Unit[][],
+    opponent: -1,
     pack: [] as Unit[],
-    other: [] as Unit[],
+    others: [] as Unit[][],
     pool: [] as Unit[],
     rival: [] as Unit[],
     line: [] as Unit[],
@@ -65,38 +77,66 @@ function transition(s: State, a: Action, reading: boolean): State {
   }
   if ("warlord" in a && s.phase === "warlord") {
     const warlord = commanders.find((c) => c.id === a.warlord);
-    const botWarlord = reading
-      ? commanders.find((c) => c.id === a.bot)
-      : commanders[next(s.seed) % 3];
-    if (!warlord || !botWarlord) throw Error("Unknown commander");
-    save({ warlord: a.warlord, bot: botWarlord.id });
+    const leaders: Commander[] = [];
+    for (let i = 0; i < s.packs.length / 2 - 1; i++) {
+      const leader = reading
+        ? commanders.find((c) => c.id === (a.bots?.[i] ?? a.bot))
+        : commanders[randomSeat(s.seed, seatCount * 2 + i)];
+      if (!leader) throw Error("Unknown bot commander");
+      leaders.push(leader);
+    }
+    if (!warlord) throw Error("Unknown commander");
+    save({ warlord: a.warlord, bots: leaders.map((c) => c.id) });
     return {
       ...base,
       warlord,
-      botWarlord,
+      leaders,
+      pools: leaders.map(() => []),
       phase: "draft",
-      pack: s.deck.slice(0, 7),
-      other: s.deck.slice(7, 14),
+      pack: s.packs[0],
+      others: s.packs.slice(1, leaders.length + 1),
     };
   }
   if ("pick" in a && s.phase === "draft") {
-    const card = s.pack.find((c) => c.id === a.pick),
-      opponent = reading
-        ? s.other.find((c) => c.id === a.bot)
-        : pick(s.other, s.rival);
-    if (!card || !opponent) throw Error("Unavailable pick");
-    save({ pick: a.pick, bot: opponent.id });
+    const card = s.pack.find((c) => c.id === a.pick);
+    if (!card) throw Error("Unavailable pick");
+    const chosen = s.others.map((pack, i) => {
+      const choice = reading
+        ? pack.find((c) => c.id === (a.bots?.[i] ?? a.bot))
+        : pick(pack, s.pools[i]);
+      if (!choice) throw Error("Unavailable bot pick");
+      return choice;
+    });
+    save({ pick: card.id, bots: chosen.map((c) => c.id) });
     const pool = [...s.pool, card],
-      begin = pool.length === 7;
+      pools = s.pools.map((cards, i) => [...cards, chosen[i]]);
+    const seats = pools.length + 1;
+    const waveSize = s.packs[0].length;
+    const finished = pool.length === waveSize * 2;
+    const remaining = [s.pack, ...s.others].map((pack, i) =>
+      pack.filter((c) => c !== (i === 0 ? card : chosen[i - 1])),
+    );
+    // Each seat receives the previous seat’s remainder, reversing in wave two.
+    const direction = pool.length < waveSize ? -1 : 1;
+    const passed =
+      pool.length === waveSize
+        ? s.packs.slice(seats)
+        : remaining.map((_, i) => remaining[(i + seats + direction) % seats]);
+    const opponent = finished
+      ? seats === 2
+        ? 0
+        : randomSeat(s.seed, seatCount * 3 - 1)
+      : -1;
     return {
       ...base,
       pool,
-      rival: [...s.rival, opponent],
-      phase: pool.length === 14 ? "build" : "draft",
-      pack: begin
-        ? s.deck.slice(14, 21)
-        : s.other.filter((c) => c !== opponent),
-      other: begin ? s.deck.slice(21) : s.pack.filter((c) => c !== card),
+      pools,
+      pack: passed[0],
+      others: passed.slice(1),
+      opponent,
+      rival: pools[opponent] ?? [],
+      botWarlord: s.leaders[opponent] ?? null,
+      phase: finished ? "build" : "draft",
     };
   }
   if ("line" in a && ["draft", "build"].includes(s.phase))
@@ -135,8 +175,11 @@ function transition(s: State, a: Action, reading: boolean): State {
   throw Error("Invalid command");
 }
 export function view({
-  deck,
-  other,
+  packs,
+  pools,
+  leaders,
+  opponent,
+  others,
   rival,
   botWarlord,
   botLine,
@@ -154,19 +197,23 @@ export function record(s: State) {
     free,
     rules,
     commands,
+    opponent: s.opponent,
     instances: [
       [s.warlord, ...s.pool],
-      [s.botWarlord, ...s.rival],
+      ...s.pools.map((pool, i) => [s.leaders[i], ...pool]),
     ].map((list, i) => list.filter(Boolean).map((c) => i + "-" + c!.id)),
     history: s.fight?.events ?? [],
   };
 }
 export function replay(log: ReturnType<typeof record>) {
-  if (log.version !== version)
+  const old = log.version === "rules4/cards2/lcg1";
+  if (!old && log.version !== version)
     return legacy(log as unknown as Parameters<typeof legacy>[0]);
-  const state = log.commands.reduce(
-    (s, a) => transition(s, a, true),
-    start(log.seed, log.free, log.rules),
-  );
+  const initial = start(log.seed, log.free, log.rules);
+  if (old) {
+    const deck = shuffle(log.seed);
+    initial.packs = [0, 7, 14, 21].map((i) => deck.slice(i, i + 7));
+  }
+  const state = log.commands.reduce((s, a) => transition(s, a, true), initial);
   return { ...state, history: state.fight?.events ?? [] };
 }

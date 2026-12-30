@@ -37,14 +37,14 @@ for (const width of [360, 1280])
       const unit = page.locator(".unit").first();
       await unit.focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByText(/Pick 1 of 14/i)).toBeVisible();
+      await expect(page.getByText(/Pick 1 of 12/i)).toBeVisible();
       await page.locator(".leaderHint summary").hover();
       await expect(page.locator(".leaderHint div")).toBeVisible();
       // Move away from the expandable hint before locating cards.
       await page.mouse.move(0, 0);
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 12; i++) {
         await expect(
-          page.getByText(new RegExp("Pick " + (i + 1) + " of 14", "i")),
+          page.getByText(new RegExp("Pick " + (i + 1) + " of 12", "i")),
         ).toBeVisible();
         if (i === 0) await unit.tap();
         else await unit.click();
@@ -70,6 +70,7 @@ for (const width of [360, 1280])
       await page.getByRole("button", { name: "Begin battle" }).click();
       await check();
       await expect(page.locator(".arena")).toBeVisible();
+      await expect(page.locator(".opponentDeck")).toHaveCount(0);
       const result = page.getByText("Export replay");
       let attacked = false,
         filled = false;
@@ -113,7 +114,17 @@ for (const width of [360, 1280])
       const log = JSON.parse(
         readFileSync(await (await download).path(), "utf8"),
       );
-      expect(replay(log).history).toEqual(log.history);
+      const played = replay(log);
+      expect(played.history).toEqual(log.history);
+      if (!("botLine" in played)) throw Error("Unexpected replay");
+      await page.getByText(/View opponent’s deck/).click();
+      const deck = page.locator(".deckUnit");
+      await expect(deck).toHaveCount(played.botLine.length);
+      for (const [i, c] of played.botLine.entries()) {
+        await expect(deck.nth(i)).toContainText(c.name);
+        await expect(deck.nth(i)).toContainText(c.points + " pt");
+      }
+      await check();
       expect(log.free).toBe(free);
       await page.getByText(/Draft again/).click();
       await expect(page.locator(".leaders")).toBeVisible();

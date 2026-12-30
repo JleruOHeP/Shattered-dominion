@@ -5,6 +5,9 @@ import {
   step,
   record,
   cost,
+  packSize,
+  picksPerSeat,
+  build,
   error,
   type Action,
 } from "../../packages/game-engine";
@@ -56,6 +59,10 @@ function App() {
   }, [s, previous]);
   const leader = s.warlord;
   const issue = leader ? error(s.pool, leader, s.line, s.free) : "";
+  const stranded =
+    building &&
+    ((!s.free && !build(s.pool, leader!).length) ||
+      !build(s.rival, s.botWarlord!).length);
   const total = cost(s.line) + (leader?.points ?? 0);
   function toggle(c: Unit) {
     const line = s.line.includes(c)
@@ -72,9 +79,11 @@ function App() {
         <details>
           <summary>Field guide</summary>
           <p>
-            Choose a commander, then take a unit from each passing pack. Your
-            rival drafts from the other pack, then you swap. Watch which units
-            disappear.
+            Draft with three AI rivals. Each player opens two packs of six. Take
+            one unit and pass the rest. Passing reverses for the second wave. A
+            pack never contains two copies of the same unit. You can draft
+            multiple copies from different packs. After 12 picks you face one
+            randomly selected rival.
           </p>
           <p>
             Choose 3–8 units plus your commander for 100 points. Place three
@@ -153,17 +162,24 @@ function App() {
             <small>
               {draft
                 ? "Wave " +
-                  (s.pool.length < 7 ? 1 : 2) +
+                  (s.pool.length < packSize ? 1 : 2) +
                   " / 2 · Pick " +
                   (s.pool.length + 1) +
-                  " of 14"
+                  " of " +
+                  picksPerSeat
                 : "SQUAD SELECTION"}
             </small>
             <h1>{draft ? "Draft a unit" : "Assemble your squad"}</h1>
             <p>
               {draft
-                ? "Take one unit and pass the rest. Mark picks below for your squad."
-                : "Choose 3–8 units. Pick your starters on the next screen."}
+                ? "You + 3 AI · Pass " +
+                  (s.pool.length < packSize
+                    ? "clockwise"
+                    : "counterclockwise") +
+                  " · One random rival awaits."
+                : "Matched with AI " +
+                  (s.opponent + 1) +
+                  " of 3. Choose 3–8 units. Each copy costs points."}
             </p>
             <div className="budget">
               <b>{s.line.length} / 8 units</b>
@@ -172,7 +188,24 @@ function App() {
                 {s.free ? " uncapped" : " / 100"} pts
               </b>
             </div>
-            {building && (
+            {stranded && (
+              <section>
+                <p>
+                  A drafted pool cannot field three units under the cap. Try a
+                  fresh pod.
+                </p>
+                <button
+                  onClick={() => {
+                    set(start(seed(), s.free));
+                    reset(Date.now());
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  New draft
+                </button>
+              </section>
+            )}
+            {building && !stranded && (
               <button
                 className="primary"
                 disabled={!!issue}
@@ -271,6 +304,28 @@ function App() {
                 ? s.fight!.result
                 : "Draw · " + s.fight!.result}
             </h1>
+            <details className="opponentDeck">
+              <summary>
+                View opponent’s deck · AI {s.opponent + 1} ·{" "}
+                {cost(s.botLine) + s.botWarlord!.points} / 100 pts
+              </summary>
+              <div className="row">
+                <span>Commander · {s.botWarlord!.title}</span>
+                <b>{s.botWarlord!.points} pt</b>
+              </div>
+              {s.botLine.map((c, i) => (
+                <div className="row deckUnit" key={c.id}>
+                  <span>
+                    {lanes[i] ?? "Reserve"} · {c.name}
+                  </span>
+                  <b>{c.points} pt</b>
+                </div>
+              ))}
+              <p>
+                {s.botLine.length} units · {cost(s.botLine)} pts + commander ·{" "}
+                {s.botWarlord!.points} pts
+              </p>
+            </details>
             <div className="actions">
               <button
                 className="primary"

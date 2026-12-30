@@ -13,9 +13,11 @@ Command Point Combat is ready for local playtesting. No license has been selecte
 
 ## Local play
 
-Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Choose a commander, draft 14 regular units in two passing waves and build a 3–8 unit squad. The commander counts towards 100 points and stays off the battlefield.
+Use Node 24 and npm. Run `npm ci` then `npm run dev` and open the local URL printed by Vite. Choose a commander, draft 12 regular units with three AI players in two six-card waves and build a 3–8 unit squad. The commander counts towards 100 points and stays off the battlefield.
 
-Choose three starters in lane order. Each turn, fill vacancies for free, then spend 3 CP on individual actions. Select a unit, action and highlighted target, then confirm. Attack, special or Defend once per unit. Movement preserves exhaustion. Zero CP passes automatically. Win by eliminating all opposing units including reserves. Refresh discards the match.
+Each pack samples the full unit catalog without duplicates. Different packs may repeat a unit. Each copy you draft costs its own points. After drafting, one of the three AI players is selected at random for battle.
+
+Choose three starters in lane order. Each turn, fill vacancies for free, then spend 3 CP on individual actions. Select a unit, action and highlighted target, then confirm. Attack, special or Defend once per unit. Movement preserves exhaustion. Zero CP passes automatically. Win by eliminating all opposing units including reserves. At results, expand **View opponent’s deck** to see the original starters, reserves, commander and costs. Refresh discards the match.
 
 See [combat rules](docs/mechanics/combat.md), [commander benefits](docs/mechanics/drafting.md) and [simulation evidence](openspec/changes/command-point-combat/evidence.md). Append `?seed=42` for reproducible packs or `?seed=42&research=B` for the uncapped human research condition. Restart always returns to capped play.
 
